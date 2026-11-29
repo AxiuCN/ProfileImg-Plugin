@@ -113,5 +113,5 @@ export function installFrameworkStubs (opts = {}) {
   }
   globalThis.redis = { get: async () => null, set: async () => {}, del: async () => {} }
   globalThis.cfg = { bot: {}, renderer: {} }
-  globalThis.segment = { image: (x) => x, at: (qq) => ({ type: 'at', qq }) }
+  globalThis.segment = { image: (x) => x, at: (qq, name) => ({ type: 'at', qq, name }) }
 }

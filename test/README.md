@@ -21,6 +21,7 @@ node test/xxx.test.mjs           # 单跑（任意 cwd）
 - 只走公开 API + `installFrameworkStubs()` 提供的框架全局桩（`logger` / `redis` / `cfg` / `segment` / `plugin`）
 - **只测对外行为与契约**：不为测试给内部实现加导出（如节流/文案等内部函数不导出），不写只覆盖死代码的断言
 - 必须有断言与退出码（只打印不判定的脚本不是回归）
+- **夹具里的 `git commit` 必须显式加 `-c commit.gpgsign=false`**：宿主机（含 CI 以外的个人机器）可能全局开启 GPG 签名，非交互环境下会卡在 pinentry 导致提交失败，夹具随之失真
 
 ## 套件清单
 
@@ -44,6 +45,7 @@ node test/xxx.test.mjs           # 单跑（任意 cwd）
 | `alias-atlas-priority.test.mjs` | Atlas 双向候选下的「已登记标准名优先」：给标准名配上别名后 Atlas 会返回对侧候选，标准名仍取自身目录、别名仍解析到标准名；Atlas 表重建（自定义 cfg 增删）后本地标准名判定随之失效（版本同步）。夹具为标准名 / 别名 / 热更新角色目录 + 临时 cfg，可逆清理 | 真实 Atlas-Plugin 且别名表非空；miao 自定义别名 cfg 不存在 |
 | `command-prefix.test.mjs` | 星铁前缀就地放行：逐条断言列表 / 屏蔽列表 / 添加 / 删除 / 屏蔽 / 启用 / 重命名 / 可视化在 `#星铁…`（`*` 的归一形）下匹配且角色名捕获干净；非归一写法（`#原神…` / `#星穹铁道…` / `#崩铁…` / `#铁道…`）用负例钉住不误吃；`#替换` 保持原样不认前缀；预览规则与解析放行 `*` / `#星铁` / `#原神` | 无 |
 | `replace-image.test.mjs` | 替换命令：同名覆盖后文件名/序号不变、PNG 源被转成目标扩展名格式（webp）、未带图片与序号无效的提示、同格式替换同样生效（图片走 data: URL，不联网） | 无 |
+| `upload-reply.test.mjs` | 上传完成回复的 `@` 段：私聊不发 at（协议端不支持，正文也不带前导空格）、群聊 at 发送者并优先用群名片截断到 8 字、缺 sender / 空事件不抛错 | 无 |
 | `third-party-path.test.mjs` | 第三方图库目录解析：旧相对名 / 正反斜杠绝对路径 / UNC / 空值；安装目标目录为非 Git 且非空时拒绝覆盖（含场景提示与目录未改动） | 无 |
 | `unregistered-repo.test.mjs` | 未登记目录发现与补登记：Git 仓库 / 非 git 但结构可直读（含一层分组）/ 主仓库保留名 / 旧布局 `default` 目录 / 已登记 / 非图库 / 隐藏目录排除，`addThirdPartyRepo` 按绝对路径幂等且回写绝对路径、`autoRegisterUnregisteredRepos` 扫描后写配置并保留模板注释（夹具在临时目录与临时配置内） | 无 |
 | `guoba-schema.test.mjs` | 锅巴 schema 可加载、thirdParty 不含退役字段、defSet 模板变量与 defaultValues 一致、配置写入保留模板注释且可往返解析、注释刷新幂等与自定义键跳过 | 无 |

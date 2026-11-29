@@ -98,14 +98,20 @@ fs.writeFileSync(path.join(groupDir, 'sr-character', '角色B', 'b.webp'), Buffe
 
 // 建 git 仓库并打一个固定时间的提交：验证第三方图库的「更新时间」
 const hasGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0
+let gitCommitOk = false
 if (hasGit) {
   const gitOpt = { cwd: groupDir, encoding: 'utf8' }
   spawnSync('git', ['init'], gitOpt)
   spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'add', '-A'], gitOpt)
-  spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-m', 'init'], {
+  // 显式关掉 commit.gpgsign：宿主机可能全局开启签名，非交互环境下会卡在 pinentry 并导致提交失败
+  gitCommitOk = spawnSync('git', [
+    '-c', 'commit.gpgsign=false',
+    '-c', 'user.email=t@t', '-c', 'user.name=t',
+    'commit', '-m', 'init'
+  ], {
     ...gitOpt,
     env: { ...process.env, GIT_AUTHOR_DATE: '2026-01-02T03:04:05+08:00', GIT_COMMITTER_DATE: '2026-01-02T03:04:05+08:00' }
-  })
+  }).status === 0
 }
 
 const grouped = buildStatusData({ mode: 'overall', thirdParty: [{ name: '测试图库', dir: groupDir, enabled: true }] })
@@ -124,8 +130,14 @@ check('图库源计数：分组子文件夹各算一个',
   grouped.sourceCount === grouped.sources.reduce((n, s) => n + (s.children.length || 1), 0) &&
   grouped.stats[0].value === grouped.sourceCount,
   `sourceCount=${grouped.sourceCount} stats[0]=${grouped.stats[0].value}`)
-check('第三方图库更新时间（截到分钟）',
-  !hasGit || parent?.version?.updatedAt === '2026-01-02 03:04', String(parent?.version?.updatedAt))
+if (!hasGit) {
+  console.log('  ⤵ 略过：未安装 git，无法验证第三方图库更新时间')
+} else if (!gitCommitOk) {
+  console.log('  ⤵ 略过：夹具 git 提交失败，无法验证第三方图库更新时间')
+} else {
+  check('第三方图库更新时间（截到分钟）',
+    parent?.version?.updatedAt === '2026-01-02 03:04', String(parent?.version?.updatedAt))
+}
 check('带分组夹具后仍不回显绝对路径',
   !JSON.stringify(grouped).includes('tp-group-src' + path.sep) && !/[A-Za-z]:[\\/]/.test(JSON.stringify(grouped)))
 

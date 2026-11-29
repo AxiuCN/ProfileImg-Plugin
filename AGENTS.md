@@ -94,6 +94,7 @@ ProfileImg-Plugin — miao-plugin 的面板图图库管理器：管理多个图�
 | `command-prefix` | 星铁前缀就地放行（角色名捕获干净）+ 非归一写法负例 + 预览解析 |
 | `visualize-cmd` | 可视化 / 屏蔽列表写法路由（屏蔽优先、捕获干净）+ 屏蔽数据源 `.bak` 定位 |
 | `replace-image` | 替换不改名 + PNG 转目标格式 + 未带图 / 序号无效提示（走 data: URL，不联网） |
+| `upload-reply` | 上传完成回复的 `@` 段：私聊不发 at（正文不带前导空格）、群聊 at 发送者并截断群名片 |
 | `layout-guard` / `layout-notice` | 布局守卫三态 / 启动提示三状态与 24h 节流、失败重试 |
 | `guoba-schema` | 锅巴 schema 可加载、无退役字段、模板变量与 defaultValues 一致、写入保注释与刷新幂等 |
 | `status-output` | 状态图数据安全（不回显绝对路径等）+ 第三方分组层级与更新时间（git 夹具）+ `statSource` 口径 |
@@ -103,7 +104,7 @@ ProfileImg-Plugin — miao-plugin 的面板图图库管理器：管理多个图�
 | `alias-atlas-priority` | Atlas 双向候选下的标准名优先（标准名不被改查到别名目录、别名仍解析到标准名）+ 表重建后本地标准名判定随 `getAliasVersion()` 失效（缺 Atlas / 表为空 / 用户 cfg 已存在则跳过） |
 | `smoke-imports` | 全模块可加载 + 每个 app 恰好一个 class 且规则非空 + 关键语义（argv、锁、取号、预览、版权行） |
 
-约定：命名 `<主题>.test.mjs`；路径一律经 `test/_helper.mjs` 的 `pluginRoot` / `mod()` 推导，**禁止裸相对字面量与盘符绝对路径**；框架全局用 `installFrameworkStubs()` 的内存实现；临时产物只写 `test/.test-tmp/`（已 gitignore）；**断言必须能真的失败**——新增套件应临时还原被修的代码确认转红后再入库。细节见 `test/README.md`。
+约定：命名 `<主题>.test.mjs`；路径一律经 `test/_helper.mjs` 的 `pluginRoot` / `mod()` 推导，**禁止裸相对字面量与盘符绝对路径**；框架全局用 `installFrameworkStubs()` 的内存实现；临时产物只写 `test/.test-tmp/`（已 gitignore）；**断言必须能真的失败**——新增套件应临时还原被修的代码确认转红后再入库；**夹具里的 `git commit` 必须加 `-c commit.gpgsign=false`**（宿主机全局开签名时非交互会卡 pinentry，夹具失真）。细节见 `test/README.md`。
 
 ## 待办
 

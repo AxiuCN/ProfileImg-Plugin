@@ -18,6 +18,18 @@ const UPLOAD_ATTR_RE = /^#?\s*(?:星铁)?\s*(?:上传|添加)(.+?)(?:面板图)\
 const UPLOAD_SIMPLE_RE = /^#?\s*(?:星铁)?\s*(?:上传|添加)(.+?)(?:面板图)\s*$/
 
 /**
+ * 完成回复中的 @ 段（含间隔空格）
+ * 私聊消息段不支持 at（协议端直接报错），只在群聊 at 发送者；私聊返回空数组，正文不带前导空格
+ * @param {object} e - 消息事件（私聊无 group_id）
+ * @returns {Array} 消息段数组（私聊为空数组）
+ */
+export function mentionSegments(e) {
+  if (!e?.group_id) return []
+  const name = (e?.sender?.card || e?.sender?.nickname || '').slice(0, 8)
+  return [segment.at(e?.user_id, name), ' ']
+}
+
+/**
  * 面板图上传 / 替换（版权信息可选）
  *
  * 上传（含版权）：角色名_n_作者_来源[_备注].扩展名 — #添加琴面板图 张三 米游社
@@ -201,17 +213,16 @@ export class UploadWithCompress extends plugin {
     }
 
     if (addedCount > 0) {
-      const senderName = (e.sender.card || e.sender.nickname || '').slice(0, 8)
       const range = `${assignedNums[0]}~${assignedNums[assignedNums.length - 1]}`
       if (hasCopyright) {
         e.reply([
-          segment.at(e.user_id, senderName),
-          ` 成功添加${roleName}第${range}张面板图\n（原作者：${author}，来源：${source}${modifications ? `，备注：${modifications}` : ''}）`
+          ...mentionSegments(e),
+          `成功添加${roleName}第${range}张面板图\n（原作者：${author}，来源：${source}${modifications ? `，备注：${modifications}` : ''}）`
         ])
       } else {
         e.reply([
-          segment.at(e.user_id, senderName),
-          ` 成功添加${roleName}第${range}张面板图`
+          ...mentionSegments(e),
+          `成功添加${roleName}第${range}张面板图`
         ])
       }
     } else {
