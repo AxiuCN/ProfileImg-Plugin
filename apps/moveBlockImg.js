@@ -27,7 +27,7 @@ const UNBLOCK_RE = /^#\s*(?:星铁)?\s*启用(.+?)(?:屏蔽)?面板图\s*(\d*)$/
 export class MoveBlockImg extends plugin {
   constructor() {
     super({
-      name: '[面板图图库管理器]迁移',
+      name: '[面板图图库管理器]屏蔽',
       dsc: '屏蔽/启用面板图',
       event: 'message',
       priority: 5,

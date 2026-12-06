@@ -1,5 +1,7 @@
 # test/ — ProfileImg-Plugin 回归套件
 
+> 就近分册（套件清单、前置、e2e 与规范摘要）见 [`AGENTS.md`](AGENTS.md)；本文件讲逐套细节与夹具做法。
+
 ## 运行
 
 ```bash
@@ -47,3 +49,12 @@ node test/xxx.test.mjs           # 单跑（任意 cwd）
 | `unregistered-repo.test.mjs` | 未登记目录发现与补登记：Git 仓库 / 非 git 但结构可直读（含一层分组）/ 主仓库保留名 / 旧布局 `default` 目录 / 已登记 / 非图库 / 隐藏目录排除，`addThirdPartyRepo` 按绝对路径幂等且回写绝对路径、`autoRegisterUnregisteredRepos` 扫描后写配置并保留模板注释（夹具在临时目录与临时配置内） | 无 |
 | `guoba-schema.test.mjs` | 锅巴 schema 可加载、thirdParty 不含退役字段、defSet 模板变量与 defaultValues 一致、配置写入保留模板注释且可往返解析、注释刷新幂等与自定义键跳过 | 无 |
 | `smoke-imports.test.mjs` | 全部 apps / model / modules / components 可加载、导出非空、`getDefaultDir()` 路径语义、仓库级 `cron`/`autoRestart` 退役字段已清除、`buildSyncReport`/`restartHint` 文案统一且不含具体方式、命令模块复用统一文案来源、Git 调用一律 argv（无 `exec/execSync` 拼串）、第三方三类操作共用 `thirdPartyLockId`、更新失败必判 `result.ok` 且不记版本、主图库下载走分支探测、上传取号与写盘之间无 await、四个文件操作命令都取源级锁、预览改用本插件内渲染（不再改写消息、不依赖 fork 私有能力、只用相对路径 import miao）、版权行按 bot 根包名识别框架名且名称与版本号之间留空格 | 无 |
+
+## e2e（公共 CI）
+
+`test/e2e/*.e2e.mjs` 由 `AxiuCN/Yunzai-Plugin-CI` 的 reusable workflow 在**真实框架 + 真实 OneBot v11** 下执行；**`pnpm test` 不包含它们**（`test/run.mjs` 只扫 `test/` 根下的 `*.test.mjs`）。
+
+- 文件前缀就是执行顺序：同一次运行只启动一次 bot，`00–05`（fresh 守卫）在 `10–12`（ready 夹具）之前，状态会继承；
+- `_seed.mjs` 不带 `.e2e.mjs`，不会被当成场景；它幂等地把 `ci/fixtures` 铺成主仓库，再由 `#图库初始化` 让布局变 `ready`；
+- 公共侧不提供本地一键跑，改动后靠 push 触发；失败时取 artifact 里的 `runner.log` / `bot.log` / `peer-frames.jsonl`；
+- 断言口径：只断言「收到 image 段 / 合并转发动作 / 守卫文案」，不比像素、字体、颜色（三平台 Chrome 有差异）。
