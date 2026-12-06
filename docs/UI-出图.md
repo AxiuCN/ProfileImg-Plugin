@@ -7,7 +7,7 @@
 以**面板图可视化**的浅色现代风为准，`help` / `status` / `visualize` 都只在自己 `index.css` 里写页面特有布局，新页面照此写。
 
 - tokens：`--text-primary #1e3a8a` / `--accent #2563eb` / `--line-color` / `--card-bg` / `--warn` / `--error-*`
-- 字体：标题 `NZBZ`、数字 `Number`（本地 woff）、正文微软雅黑；组件：`.container` / `.header` + `.stat-card` / `.card` / `.badge*` / `.metrics` / `.footer`
+- 字体：正文 `YS`（汉仪文黑，`HYWH-65W.woff`）、标题 `NZBZ`、数字/英文 `Number`（均为本地 woff）；字体栈与 miao-plugin 出图一致；组件：`.container` / `.header` + `.stat-card` / `.card` / `.badge*` / `.metrics` / `.footer`
 - **宽度按内容定**（`ui.css` 不写 `body` 宽度，各页面自己定）：可视化 **1000px**（一行四列必须够宽），帮助 / 状态 **750px**（贴近手机屏宽，整图不被缩小、字才看得清）
 - **字号基准**：正文 15 / 页标题 40 / 分组标题 22 / 命令名 17 / 说明 14 / 源名 21 / 数值 24 / 数值标签 12 / 徽标 12 / 表头数值 28
 - 标题旁的标记（如可视化的「已屏蔽」）要与标题**同字体同字号**（NZBZ 40px），否则大标题旁挂小号无衬线胶囊会很怪

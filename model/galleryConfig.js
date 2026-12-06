@@ -150,7 +150,7 @@ export function listUnregisteredRepos (opts = {}) {
     // 主仓库目录由 map.json / config.yaml 管理，不属于第三方
     if (/^miao-plugin-ProfileImg(-\d+)?$/.test(entry.name)) continue
     const dir = path.join(baseDir, entry.name)
-    // 旧布局的 default 图库源目录（legacy）：它由 #迁移图库 处理，不能当第三方图库登记
+    // `default` 是保留名（与默认图库语义重叠），不能当第三方图库登记
     if (path.resolve(dir) === path.resolve(path.join(baseDir, 'default'))) continue
     if (registered.has(path.resolve(dir))) continue
 

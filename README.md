@@ -34,20 +34,17 @@ pnpm install -P --filter ProfileImg-Plugin
 
 > **`#图库初始化`** 是幂等的「检查并补齐初始化项」（建目录 / 生成配置 / 刷新注释 / 补登记 / 注册源），随时可发；启动时已自动执行同样的工作，因此不是必须先跑的一步。
 >
-> 若之前是旧版图库布局，发送 `#迁移图库` 一次性升级到多图库源布局（完成后需重启 Yunzai）。
->
 > 第三方图库用 `#下载第三方图库 <URL> [目标目录]` 克隆，插件会自动探测目录结构（`normal-character/{角色}/`、`super-character/{角色}/` 或平铺 `{角色}/`）并登记为图库源；目标目录可省略（默认落在 `gallery/ProfileImg/` 下），也可指定其他盘 / 网络盘路径；无法直读时会提示整理目录结构。
 >
 > 图库源列表变动后**必须重启 Yunzai**：miao 只在模块加载时读取一次 `profileImgSrc`。
 
 ## 指令列表
 
-### 初始化与迁移（仅主人）
+### 初始化（仅主人）
 
 | 指令 | 说明 |
 |------|------|
 | `#图库初始化` | 检查并补齐图库初始化项（目录 / 配置 / 补登记 / 注册图库源，幂等） |
-| `#迁移图库` | 旧版图库布局升级到多图库源布局（预检 `#确认` 后一次切换，完成后需重启 Yunzai） |
 | `#下载主图库` | 克隆主图库仓库并注册为图库源 |
 | `#强制下载主图库` | 删除现有仓库后重新 clone |
 | `#下载屏蔽图库` | 克隆屏蔽图库 |
@@ -117,7 +114,7 @@ pnpm install -P --filter ProfileImg-Plugin
 > 一层分组由本插件展开：`{仓库}/gs-character`、`{仓库}/sr-character` 会分别注册为 miao 图库源，状态/列表里显示为 `图库名·gs-character`、`图库名·sr-character`（**标签一律用目录原始名，不做游戏名翻译**）。该能力**仅第三方图库**支持，主图库与默认图库仍要求分层或平铺。
 
 - **`gallery_config.yaml` 是唯一凭证**：只有列表中的条目会被读取，插件不做「以目录扫描为准」的发现；跨盘图库扫描不到，只能靠配置登记（这正是必须登记的原因）
-- **自动补登记**：插件启动时扫描 `gallery/ProfileImg` 下已有、但尚未登记的图库目录（含 `.git` 的仓库，或结构可直读的分层/平铺目录），**先写进 `gallery_config.yaml`**（绝对路径，Git 仓库会回填其 origin 地址），再从配置注册 miao，最后私聊提示重启 —— 扫描结果永远不直接成为图库源；旧布局（`legacy`）下不做补登记（此时 `ProfileImg/default` 是旧 default 图库，由 `#迁移图库` 处理）
+- **自动补登记**：插件启动时扫描 `gallery/ProfileImg` 下已有、但尚未登记的图库目录（含 `.git` 的仓库，或结构可直读的分层/平铺目录），**先写进 `gallery_config.yaml`**（绝对路径，Git 仓库会回填其 origin 地址），再从配置注册 miao，最后私聊提示重启 —— 扫描结果永远不直接成为图库源
 - **写入保留注释**：`gallery_config.yaml` 由插件写入时按 `defSet` 模板渲染，文件顶部的说明与示例不会被抹掉（锅巴保存走同一条路径）；启动时还会自动把存量文件里的旧注释刷新为当前版本（内容不变则不写；文件里存在 `thirdParty` 以外的自定义键时跳过）
 - 路径建议用正斜杠 `/`；网络盘（UNC）需先执行一次 `git config --global --add safe.directory <该路径>`，否则 git 会以 `dubious ownership` 拒绝下载 / 更新
 - 旧配置里的相对子目录名仍兼容读取（相对 `gallery/ProfileImg`），新写入一律为绝对路径
@@ -187,7 +184,7 @@ miao-plugin/config/profile.js
 ```
 
 - **图库源列表**：miao-plugin 2.5.20+ 按 `config/profile.js` 的 `profileImgSrc`（有序数组）依次读取各源——默认图库用相对值 `'profile'`，主仓库/第三方仓库用绝对路径
-- **默认图库可写**：上传 / 迁移的面板图落在这里（`miao-plugin/resources/profile`），文件名取 default 段位（10001~99999）
+- **默认图库可写**：上传的面板图落在这里（`miao-plugin/resources/profile`），文件名取 default 段位（10001~99999）
 - **各主仓库 / 第三方仓库为独立源**：更新只做 `git pull`，图片留在各自仓库内，不做任何聚合
 - **屏蔽**：主图库文件移入 `gallery/profile/blocked-character`；默认图库 / 第三方源文件改 `.bak` 后缀（miao 只认 webp/png/jpg/jpeg，天然不可见）
 - **源列表变更需重启**：miao 只在模块加载时读一次 `profileImgSrc`；插件**每次启动**都会先补登记 `gallery/ProfileImg` 下已有但未登记的图库目录（写进 `gallery_config.yaml`），再按配置注册 miao——已注册过源的（`ready`）与首次发现本地可用图库的（`fresh`）都会同步，有变更就私聊主人要求重启（24h 节流，发送失败下次启动重试）；本地无可用图库时才提示 `#下载主图库` / `#图库初始化`
@@ -227,11 +224,10 @@ ProfileImg-Plugin/
 └── resources/
     └── gallery/
         ├── map.json                    ← 角色→主仓库映射 {"琴":0, "胡桃":1}
-        ├── profile/                    ← 旧聚合目录（迁移后仅屏蔽图库在用）
-        │   ├── normal-character/       ← 迁移后为空目录
-        │   ├── super-character/        ← 迁移后为空目录
+        ├── profile/                    ← 屏蔽图库宿主（blocked-character）
+        │   ├── normal-character/
+        │   ├── super-character/
         │   └── blocked-character/      ← 屏蔽图库（自带 .git）
-        ├── backup/                     ← #迁移图库 的配置备份产物
         └── ProfileImg/
             ├── miao-plugin-ProfileImg/     ← 仓库 0（默认主仓库，独立图库源，自带 .git）
             │   ├── normal-character/

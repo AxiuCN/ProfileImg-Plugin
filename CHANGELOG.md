@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.4.0
+
+- 移除旧版图库布局（junction 聚合）的迁移与兼容能力：
+  - 删除 `#迁移图库` 命令（及其 `#确认` / `#取消` 交互）、`model/migrateMultiSrc.js`、`model/junction.js`。
+  - 布局状态简化为两态（`ready` / `fresh`），不再识别 junction，也不再据此拦截命令；旧布局按普通目录处理。
+  - 启动提示只保留「图库尚未就绪」与「图库源列表已更新」两种。
+  - 旧布局用户需先在 3.3.x 完成迁移再升级到本版本。
+- 三张出图的字体与 miao-plugin 面板图统一：正文改用汉仪文黑（`@font-face 'YS'` → `HYWH-65W.woff`），未命中时回退苹方；标题仍用 `NZBZ`、数字/英文仍用 `Number`。
+- 清理退役资源（约 12 MB）：
+  - 删除暗色样式 `common/common.css`、`common/common.less` 与 `common/layout/{default,elem}.html`（帮助 / 状态 / 可视化改用独立模板后已无引用），渲染封装不再注入布局路径。
+  - 删除未被引用的字体 `MiSans-Semibold.ttf`、`华文中宋.TTF`、`HYWH-65W.ttf`；`NZBZ`、`tttgbnumber`、`HYWH-65W` 均只保留体积更小的 `.woff`（`@font-face` 的 `src` 同步改为单格式）。
+- 回归套件同步：删除迁移与 default 段位命名的 3 个套件，布局守卫与启动提示套件改测两态。
+
 ## 3.3.2
 
 - 修复私聊添加面板图后完成回复报错：私聊消息段不支持 `@`，现在私聊只发文字、群聊才 `@` 发送者（正文不再自带前导空格，群聊里由 `@` 段后接一个空格）。

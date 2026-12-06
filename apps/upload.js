@@ -100,7 +100,7 @@ export class UploadWithCompress extends plugin {
     const { author, source, modifications } = attribution
     const hasCopyright = !!(author && source)
 
-    // 布局守卫：旧布局（junction 聚合）必须先迁移；未初始化需先初始化
+    // 布局守卫：未注册自有图库源时拦截，需先初始化 / 下载图库
     if (!(await guardLayout(e))) return true
 
     // 权限：仅主人或已授权成员（见 config/manager_config.yaml）

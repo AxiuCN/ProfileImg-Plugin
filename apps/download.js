@@ -42,7 +42,7 @@ export class Download extends plugin {
 
   /** 首次下载主图库 */
   async downloadMain(e) {
-    // 布局守卫：旧布局（junction 聚合）必须先 #迁移图库；新装用户放行下载
+    // 布局守卫：未注册任何自有图库源时放行下载（新装用户）
     if (!(await guardLayout(e, { allowFresh: true }))) return true
 
     const activeIds = getActiveRepoIds()

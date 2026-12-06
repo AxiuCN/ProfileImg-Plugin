@@ -39,7 +39,7 @@ body {
   height: 22px;
   padding: 0 8px;
   border-radius: 11px;
-  font-family: 'Number', 'Microsoft YaHei', sans-serif;
+  font-family: 'Number', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -48,7 +48,7 @@ body {
 }
 
 .src-name {
-  font-family: 'NZBZ', 'Microsoft YaHei', sans-serif;
+  font-family: 'NZBZ', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   font-size: 21px;
   color: var(--title-color);
   letter-spacing: 1px;
@@ -76,7 +76,7 @@ body {
 .version-line {
   font-size: 13px;
   color: var(--text-secondary);
-  font-family: 'Number', 'Microsoft YaHei', sans-serif;
+  font-family: 'Number', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   white-space: nowrap;
 }
 
@@ -107,7 +107,7 @@ body {
 }
 
 .child-name {
-  font-family: 'Number', 'Microsoft YaHei', sans-serif;
+  font-family: 'Number', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   font-size: 15px;
   font-weight: 700;
   color: var(--text-primary);
@@ -157,7 +157,7 @@ body {
 }
 
 .warn-head {
-  font-family: 'NZBZ', 'Microsoft YaHei', sans-serif;
+  font-family: 'NZBZ', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   font-size: 20px;
   color: var(--warn);
   letter-spacing: 1px;

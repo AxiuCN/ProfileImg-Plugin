@@ -39,7 +39,7 @@ body {
 }
 
 .grp-title {
-  font-family: 'NZBZ', 'Microsoft YaHei', sans-serif;
+  font-family: 'NZBZ', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   font-size: 22px;
   color: var(--title-color);
   letter-spacing: 1px;

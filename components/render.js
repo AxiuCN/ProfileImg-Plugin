@@ -3,8 +3,6 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { buildCopyright } from './pluginVersion.js'
 
-const pluginRoot = path.join(process.cwd(), 'plugins/ProfileImg-Plugin')
-
 /**
  * 渲染出图（帮助图 / 状态图 / 可视化共用）
  * 页面视觉基调见 resources/common/ui.css
@@ -30,10 +28,6 @@ export async function render(app, tpl, data = {}, imgType = 'jpeg') {
   data.tplFile = `./plugins/ProfileImg-Plugin/resources/${app}/${tpl}.html`
   data.pluResPath = data._res_path
   data.pageGotoParams = { waitUntil: 'networkidle0' }
-
-  // 注入布局文件路径
-  data.elemLayout = path.join(pluginRoot, 'resources', 'common', 'layout', 'elem.html')
-  data.defaultLayout = path.join(pluginRoot, 'resources', 'common', 'layout', 'default.html')
 
   // 注入系统版权信息（框架名按 bot 根 package.json 判定，名称与版本号之间留空格）
   data.sys = { copyright: buildCopyright() }

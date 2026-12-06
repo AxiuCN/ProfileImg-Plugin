@@ -74,7 +74,7 @@ check('Git 仓库 + 结构可直读目录都算候选',
 check('一层分组（按游戏分层）也算候选', names.includes('fan-grouped'))
 check('返回绝对路径', found.every(f => path.isAbsolute(f.dir)))
 check('主仓库保留名被排除', !names.includes('miao-plugin-ProfileImg') && !names.includes('miao-plugin-ProfileImg-1'))
-check('旧布局 default 图库源目录被排除（由 #迁移图库 处理）', !names.includes('default'))
+check('保留名 default 被排除（与默认图库语义重叠）', !names.includes('default'))
 check('已登记目录被排除', !names.includes('fan-registered'))
 check('非图库目录被排除', !names.includes('docs'))
 check('隐藏目录被排除', !names.includes('.cache'))

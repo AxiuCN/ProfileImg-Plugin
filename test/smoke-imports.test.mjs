@@ -66,7 +66,6 @@ check('profileSrc 暴露源列表同步入口', typeof profileSrc.syncProfileImg
 const gcfg = await import(mod('model/galleryConfig.js'))
 const gconst = await import(mod('components/constants.js'))
 check('getDefaultDir 指向默认图库（miao resources/profile）', gcfg.getDefaultDir() === gconst.MIAO_PROFILE_LINK, `实际 ${gcfg.getDefaultDir()}`)
-check('LEGACY_DEFAULT_DIR 指向旧 default 图库源', gconst.LEGACY_DEFAULT_DIR.endsWith(path.join('ProfileImg', 'default')))
 
 // ---- 仓库配置不得再出现退役字段（仓库级 cron / autoRestart 已废除）----
 const repo0 = gconst.getRepoConfig(0)
@@ -89,7 +88,7 @@ check('buildSyncReport 报告未注册图库',
   notify.buildSyncReport({ ok: true, changed: false, list: ['profile'], skipped: [{ label: 'X', reason: '目录不存在' }] })
     .includes('X：目录不存在'))
 check('四个命令模块复用统一文案来源',
-  ['download.js', 'update.js', 'initGallery.js', 'migrateGallery.js']
+  ['download.js', 'update.js', 'initGallery.js']
     .every(f => /restartHint|buildSyncReport/.test(fs.readFileSync(path.join(pluginRoot, 'apps', f), 'utf8'))))
 
 // ---- Git 调用一律 argv（execFile），不得再拼 shell 命令字符串 ----

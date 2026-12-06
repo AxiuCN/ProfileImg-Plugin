@@ -9,7 +9,7 @@ import { initMap } from './model/mapJson.js'
 import { GALLERY_ROOT, PROFILE_DIR, PROFILE_IMG_DIR } from './components/constants.js'
 import { ensureGalleryConfigFile, ensureManagerConfigFile, refreshGalleryConfigFile } from './components/config.js'
 import { autoRegisterUnregisteredRepos } from './model/galleryConfig.js'
-import { getLayoutState } from './model/migrateMultiSrc.js'
+import { getLayoutState } from './model/layoutState.js'
 import { syncProfileImgSrc, buildSrcList } from './model/profileSrc.js'
 import { notifyLayout } from './model/layoutNotice.js'
 
@@ -62,16 +62,15 @@ ensureManagerConfigFile()
 
 // ============================================================
 // 5. 图库源注册（gallery_config.yaml 是唯一凭证）
-//    ① 布局检测：ready / fresh（本地已有可用图库）/ legacy（旧 junction 聚合，需迁移）
+//    ① 布局检测：ready（已注册自有图库源）/ fresh（未注册，需下载或初始化）
 //    ② 补登记：gallery/ProfileImg 下发现但未登记的仓库/图库目录 → 先写进 gallery_config.yaml
-//       （legacy 下跳过：此时 ProfileImg/default 是旧 default 图库，须由 #迁移图库 处理）
 //    ③ 从 gallery_config.yaml 注册 miao 图库源；有变更则私聊主人要求重启
 // ============================================================
 
 /**
  * 延迟私聊主人：等插件加载完成与协议适配器连接后再发送（启动早期发送易失败）
  * notifyLayout 内部带 24h 同状态节流，发送成功才记录；失败则下次启动重试
- * @param {'legacy'|'fresh'|'srcPending'} state
+ * @param {'fresh'|'srcPending'} state
  */
 function scheduleLayoutNotice (state) {
   setTimeout(() => {
@@ -90,7 +89,7 @@ function logSkippedSources (skipped = []) {
     skipped.map(s => `${s.label}（${s.reason}）`).join('；'))
 }
 
-// ① 布局检测（legacy 下不补登记：此时 ProfileImg/default 是旧 default 图库，须由 #迁移图库 处理）
+// ① 布局检测
 /**
  * 图库源初始化：布局检测 → 补登记 → 注册 miao 源 → 布局提示
  * **不阻塞 apps 注册**（与 Atlas-Plugin 同款理由：框架 plugin_load_timeout 只有 60s，
@@ -101,24 +100,22 @@ async function initGallerySources () {
   const layoutState = getLayoutState()
 
   // ② 补登记：扫描结果只用于写入 gallery_config.yaml，绝不直接作为 miao 源
-  if (layoutState !== 'legacy') {
-    // 存量用户的运行时配置注释可能停留在旧版本，按当前模板刷新（内容不变则不写）
-    const refreshed = refreshGalleryConfigFile()
-    if (refreshed.refreshed) {
-      logger.info('[ProfileImg-Plugin] 已刷新 gallery_config.yaml 的注释说明（配置项未变）')
-    } else if (!refreshed.ok) {
-      logger.warn('[ProfileImg-Plugin] 刷新图库配置注释失败:', refreshed.error)
-    }
+  // 存量用户的运行时配置注释可能停留在旧版本，按当前模板刷新（内容不变则不写）
+  const refreshed = refreshGalleryConfigFile()
+  if (refreshed.refreshed) {
+    logger.info('[ProfileImg-Plugin] 已刷新 gallery_config.yaml 的注释说明（配置项未变）')
+  } else if (!refreshed.ok) {
+    logger.warn('[ProfileImg-Plugin] 刷新图库配置注释失败:', refreshed.error)
+  }
 
-    const autoReg = autoRegisterUnregisteredRepos()
-    if (autoReg.added.length) {
-      logger.info('[ProfileImg-Plugin] 已自动登记图库到 gallery_config.yaml：' +
-        autoReg.added.map(a => a.name).join('、'))
-    }
-    if (autoReg.failed.length) {
-      logger.warn('[ProfileImg-Plugin] 自动登记失败：' +
-        autoReg.failed.map(f => `${f.name}（${f.error}）`).join('；'))
-    }
+  const autoReg = autoRegisterUnregisteredRepos()
+  if (autoReg.added.length) {
+    logger.info('[ProfileImg-Plugin] 已自动登记图库到 gallery_config.yaml：' +
+      autoReg.added.map(a => a.name).join('、'))
+  }
+  if (autoReg.failed.length) {
+    logger.warn('[ProfileImg-Plugin] 自动登记失败：' +
+      autoReg.failed.map(f => `${f.name}（${f.error}）`).join('；'))
   }
 
   // ③ 从 gallery_config.yaml 注册 miao 图库源；有变更则私聊主人要求重启
@@ -134,9 +131,6 @@ async function initGallerySources () {
       logger.info(`[ProfileImg-Plugin] 图库源列表正常，共 ${synced.list.length} 个源`)
     }
     logSkippedSources(synced.ok ? synced.skipped : [])
-  } else if (layoutState === 'legacy') {
-    logger.warn('[ProfileImg-Plugin] 检测到旧版图库布局（junction 聚合），发送 #迁移图库 升级到多图库源布局')
-    scheduleLayoutNotice('legacy')
   } else {
     // fresh：本地已有可用图库（主仓库 / 第三方）时直接注册，省去「先 #图库初始化 才注册」的一步
     const want = buildSrcList()

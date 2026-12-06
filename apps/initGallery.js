@@ -7,14 +7,14 @@ import { restartHint } from '../components/notify.js'
 import {
   GALLERY_ROOT, PROFILE_DIR, PROFILE_IMG_DIR, MIAO_PROFILE_LINK,
 } from '../components/constants.js'
-import { getLayoutState } from '../model/migrateMultiSrc.js'
+import { getLayoutState } from '../model/layoutState.js'
 import { syncProfileImgSrc, supportsMultiSrc } from '../model/profileSrc.js'
 
 /**
  * #图库初始化 — 初始化项检查与补齐（幂等，可随时重跑）
  *
  * 启动时已自动完成这些工作，本命令用于手动确认与修复：
- * 1. 布局状态：legacy 旧布局 → 引导 #迁移图库
+ * 1. 布局状态：未注册自有图库源时给出提示
  * 2. 建齐目录（gallery/ 与默认图库 resources/profile 的类型目录）
  * 3. 补齐 map.json / gallery_config.yaml / manager_config.yaml，并刷新配置注释
  * 4. 补登记 gallery/ProfileImg 下未登记的图库目录
@@ -38,13 +38,6 @@ export class InitGallery extends plugin {
   /** 检查并补齐初始化项 */
   async init (e) {
     if (!e) return // 避免与 loader 生命周期 init 冲突（加载时无参调用）
-    if (getLayoutState() === 'legacy') {
-      return e.reply([
-        '[面板图图库管理器]\n',
-        '检测到旧版图库布局（junction 聚合），无法在此布局下补初始化项。\n',
-        '请发送 #迁移图库 升级到多图库源布局（升级后需重启 Yunzai）。'
-      ].join(''))
-    }
     if (!supportsMultiSrc()) {
       return e.reply([
         '[面板图图库管理器] 无法注册图库源\n',

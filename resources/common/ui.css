@@ -18,14 +18,18 @@
   --error-bg-color: #fef2f2;
 }
 
-/* 本地字体：数字/英文用 tttgbnumber，标题用 NZBZ */
+/* 本地字体：正文字体为汉仪文黑（YS），数字/英文用 tttgbnumber，标题用 NZBZ */
 @font-face {
   font-family: 'Number';
-  src: url('./font/tttgbnumber.woff') format('woff'), url('./font/tttgbnumber.ttf') format('truetype');
+  src: url('./font/tttgbnumber.woff') format('woff');
 }
 @font-face {
   font-family: 'NZBZ';
-  src: url('./font/NZBZ.woff') format('woff'), url('./font/NZBZ.ttf') format('truetype');
+  src: url('./font/NZBZ.woff') format('woff');
+}
+@font-face {
+  font-family: 'YS';
+  src: url('./font/HYWH-65W.woff') format('woff');
 }
 
 * {
@@ -33,7 +37,7 @@
 }
 
 body {
-  font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif;
+  font-family: Number, '汉仪文黑-65W', YS, PingFangSC-Medium, 'PingFang SC', sans-serif;
   margin: 0 auto;
   color: var(--text-primary);
   font-size: 15px;
@@ -84,7 +88,7 @@ body {
   position: relative;
   font-size: 40px;
   color: var(--title-color);
-  font-family: 'NZBZ', 'Microsoft YaHei', sans-serif;
+  font-family: 'NZBZ', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   font-weight: 400;
   letter-spacing: 2px;
   line-height: 1.2;
@@ -148,7 +152,7 @@ body {
 }
 
 .stat-value {
-  font-family: 'Number', 'Microsoft YaHei', sans-serif;
+  font-family: 'Number', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   font-size: 28px;
   font-weight: 800;
   color: var(--title-color);
@@ -236,7 +240,7 @@ body {
 }
 
 .metric-value {
-  font-family: 'Number', 'Microsoft YaHei', sans-serif;
+  font-family: 'Number', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   font-size: 24px;
   font-weight: 800;
   color: var(--title-color);
@@ -274,7 +278,7 @@ body {
 }
 
 .copyright .version {
-  font-family: 'Number', 'Microsoft YaHei', sans-serif;
+  font-family: 'Number', '汉仪文黑-65W', YS, 'Microsoft YaHei', sans-serif;
   font-style: normal;
   font-weight: 800;
   color: var(--accent);

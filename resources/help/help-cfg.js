@@ -8,8 +8,7 @@ export const helpList = [
     group: '图库初始化',
     auth: 'master',
     list: [
-      { title: '#图库初始化', desc: '检查并补齐图库初始化项（目录 / 配置 / 图库源登记，幂等；有变更需重启 Yunzai）' },
-      { title: '#迁移图库', desc: '旧版图库布局升级到多图库源布局（完成后需重启 Yunzai）' }
+      { title: '#图库初始化', desc: '检查并补齐图库初始化项（目录 / 配置 / 图库源登记，幂等；有变更需重启 Yunzai）' }
     ]
   },
   {

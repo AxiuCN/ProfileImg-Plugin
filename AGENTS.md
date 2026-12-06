@@ -11,7 +11,7 @@ ProfileImg-Plugin — miao-plugin 的面板图图库管理器：管理多个图�
 - **单入口** — 有 `index.js` 时框架不注册文件 watcher（无热重载），任何 `.js` / 模板改动都要**完整重启** Yunzai
 - **文档入库范围** — `AGENTS.md` 与 `docs/` **入库**，与代码一同提交；`docs/private/` 放本机路径与部署（**不入库**，新克隆上不存在），因此入库文档只写占位（`<bot根>` / `<插件根>`）且不得依赖它
 
-当前提供：图库状态图（`#图库状态` / `#主图库状态` / `#屏蔽图库状态`）、`#图库帮助`、`#图库初始化`、`#迁移图库`、图库下载 / 更新 / 删除、面板图上传 / 替换 / 删除 / 屏蔽 / 启用 / 重命名、`#xx面板图列表`（含屏蔽列表）、`#xx面板图可视化`（含屏蔽可视化）、`#预览xx面板图N`。
+当前提供：图库状态图（`#图库状态` / `#主图库状态` / `#屏蔽图库状态`）、`#图库帮助`、`#图库初始化`、图库下载 / 更新 / 删除、面板图上传 / 替换 / 删除 / 屏蔽 / 启用 / 重命名、`#xx面板图列表`（含屏蔽列表）、`#xx面板图可视化`（含屏蔽可视化）、`#预览xx面板图N`。
 
 **新增功能**：`apps/` 下新建一个 `.js` 文件（export 一个继承 `plugin` 的 class），`index.js` 自动发现，无需改入口。
 
@@ -28,7 +28,7 @@ ProfileImg-Plugin — miao-plugin 的面板图图库管理器：管理多个图�
 | 重命名 | `apps/renameProfileImg.js` | `#重命名xx面板图N 作者 来源 [备注]` | master |
 | 图库状态（出图） | `apps/status.js` | `#图库状态` / `#主图库状态` / `#屏蔽图库状态` | all |
 | 帮助图 | `apps/help.js` | `#图库帮助` | all |
-| 初始化 / 迁移 | `apps/initGallery.js` / `apps/migrateGallery.js` | `#图库初始化` / `#迁移图库` | master |
+| 初始化 | `apps/initGallery.js` | `#图库初始化` | master |
 | 下载 / 更新 / 删除图库 | `apps/download.js` / `apps/update.js` | `#下载主图库` / `#主图库更新` / `#下载第三方图库 <URL> [目标目录]` / `#删除第三方图库 <名>` … | master |
 
 ## 文档索引（按需阅读，别一次全读）
@@ -40,7 +40,7 @@ ProfileImg-Plugin — miao-plugin 的面板图图库管理器：管理多个图�
 | UI 基调（`ui.css` / 宽度 / 字号）、三套出图页面（帮助 / 状态 / 可视化）、页脚版权行 | [`docs/UI-出图.md`](docs/UI-出图.md) |
 | 面板图预览：虚拟面板、占位骨架、miao 渲染契约 | [`docs/模块-预览.md`](docs/模块-预览.md) |
 | 角色别名：Atlas 门面优先、标准名优先、版本同步、多源目录判定、watcher 二选一 | [`docs/模块-别名.md`](docs/模块-别名.md) |
-| 初始化 / 迁移 / 更新 / 锁与并发 / Git 规范 / 待办清单 | [`docs/维护与迁移.md`](docs/维护与迁移.md) |
+| 初始化 / 更新 / 锁与并发 / Git 规范 / 待办清单 | [`docs/维护与迁移.md`](docs/维护与迁移.md) |
 | 盘符、部署流程、出图 POC 做法 | `docs/private/`（不入库） |
 
 ## 约定
@@ -53,7 +53,7 @@ ProfileImg-Plugin — miao-plugin 的面板图图库管理器：管理多个图�
 6. **运行时数据不入库** — `config/*.yaml`、`data/`、`resources/gallery/*`（`map.json` 例外，入库）
 7. **版本号** — `components/pluginVersion.js` 读插件 `package.json`；出图页脚用 `buildCopyright()`（框架名按 bot 根包名判定）
 8. **回归套件** — 改到数据口径或共享链路时同步补 / 更新 `test/` 套件（`pnpm test`），见「## 测试」
-9. **文档同步** — 功能 / 命令变更时更新文档站插件页（`guide/yunzai/plugins/ProfileImg-Plugin.md`，本机路径见 `docs/private/`）
+9. **文档站** — 由用户自行维护，本仓库改动不要求同步站点页面
 10. **不自行发挥** — 只做明确要求的改动；先设计再实现，用户说「分析 / 排查 / 总结」时只分析不写代码
 
 ## 硬约束速查（踩坑清单，改前必读；细节见 docs）
@@ -86,8 +86,7 @@ ProfileImg-Plugin — miao-plugin 的面板图图库管理器：管理多个图�
 |------|------|
 | `src-probe` | 源结构探测（tier / 平铺 / 危险平铺 / 一层分组不依赖命名 / `resolveSourceDirs` / `resolveRoleFilePath`） |
 | `profile-src` | miao `profile.js` 读写与能力探测 + 源列表构建（分组展开、主仓库不支持分组） |
-| `migrate-precheck` / `migrate-run` | 迁移预检只读性 / 旧布局迁移实跑（沙箱：损坏 junction、段位规范化、`.conflict`、`.bak` 状态、分组子源写入） |
-| `default-segment-name` | default 段位命名（有版权 / 备注 / 无版权 / 非标准 +「」原名） |
+| `layout-guard` / `layout-notice` | 布局守卫两态（`ready` 放行 / `fresh` 拦截与 `allowFresh`）/ 启动提示两状态与 24h 节流、失败重试 |
 | `gallery-index` | 多源索引（源列表含分组展开、跨源读取、段位升序、`.bak` 排除、统计；夹具可逆）+ 角色目录范围（`resolveRoleDirectory` 拒绝 `..` / 越源路径 / 指向源外的目录链接，目录不存在返回空串） |
 | `gallery-lock` | 锁：id 统一、二次获取被拒、release 后可取、多锁回滚、过期 / 损坏可接管、文件名消毒 |
 | `preview-panel` | 虚拟面板（不落 PlayerData、星铁 promote 不越界）+ 渲染数据齐备 + 立绘路径 + 命令解析与占位骨架 + 失败分支 |
@@ -95,7 +94,6 @@ ProfileImg-Plugin — miao-plugin 的面板图图库管理器：管理多个图�
 | `visualize-cmd` | 可视化 / 屏蔽列表写法路由（屏蔽优先、捕获干净）+ 屏蔽数据源 `.bak` 定位 |
 | `replace-image` | 替换不改名 + PNG 转目标格式 + 未带图 / 序号无效提示（走 data: URL，不联网） |
 | `upload-reply` | 上传完成回复的 `@` 段：私聊不发 at（正文不带前导空格）、群聊 at 发送者并截断群名片 |
-| `layout-guard` / `layout-notice` | 布局守卫三态 / 启动提示三状态与 24h 节流、失败重试 |
 | `guoba-schema` | 锅巴 schema 可加载、无退役字段、模板变量与 defaultValues 一致、写入保注释与刷新幂等 |
 | `status-output` | 状态图数据安全（不回显绝对路径等）+ 第三方分组层级与更新时间（git 夹具）+ `statSource` 口径 |
 | `repo-branch` / `git-args` | 默认分支探测 / Git 参数安全（含 `-` 开头拒绝） |
@@ -108,4 +106,4 @@ ProfileImg-Plugin — miao-plugin 的面板图图库管理器：管理多个图�
 
 ## 待办
 
-见 [`docs/维护与迁移.md`](docs/维护与迁移.md) 末节（阶段 3：迁移能力退役时点、第三方寻址增强、map.json 降级、资源与旧样式清理；别名来源已移交 Atlas，见 [`docs/模块-别名.md`](docs/模块-别名.md)）。
+见 [`docs/维护与迁移.md`](docs/维护与迁移.md) 末节（阶段 3：第三方寻址增强、map.json 降级；别名来源已移交 Atlas，见 [`docs/模块-别名.md`](docs/模块-别名.md)）。
