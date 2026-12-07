@@ -47,7 +47,7 @@ pnpm test -- --filter=alias   # 只跑文件名含 alias 的
 | `repo-branch` / `git-args` | 默认分支探测 / Git 参数安全（拒绝 `-` 开头） | git |
 | `third-party-path` / `unregistered-repo` | 第三方路径解析与防覆盖 / 未登记目录发现与补登记 | 无 |
 | `alias-fallback` | 别名本地实现（不依赖 Atlas）：预设 / 精确 / 大小写 / 模糊 / 未知、路径式名称拒绝、第三方源参与裁决 | 无 |
-| `alias-atlas-priority` | Atlas 双向候选下的标准名优先 + `getAliasVersion()` 版本同步 | 真实 Atlas 且表非空 |
+| `alias-atlas-priority` | Atlas 门面 v2：`resolveCanonical` 的方向（别名 → 标准名）、标准名保持自身目录、只有别名目录时回退、表重建后随 `getAliasVersion()` 失效 | 真实 Atlas ≥ 1.8（API v2）且表非空 |
 | `guoba-schema` | 锅巴 schema、无退役字段、模板变量一致、写入保注释 | 无 |
 | `smoke-imports` | 全模块可加载、每个 app 恰好一个 class、关键跨模块契约（argv / 锁 / 取号 / 版权行） | 无 |
 

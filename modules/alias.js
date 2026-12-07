@@ -7,14 +7,17 @@ import { normalizeRoleName } from './proMap.js'
  * 角色别名解析 —— 来源优先级：Atlas 门面 → 本地兜底
  *
  * **别名来源已移交 Atlas-Plugin**（门面 `Atlas-Plugin/modules/aliasApi.js`，契约版本 `ALIAS_API_VERSION`）：
- * - 主路径：`Atlas-Plugin/modules/aliasApi.js` 的 `resolveAlias(name, gameId)`（契约版本 1，永不抛错）
- *   Atlas 表 3077 键，含武器/圣遗物/ZZZ、多值、六种间隔号归一；本插件只取「对侧候选名」并用
- *   自己的**图库目录存在性**裁决最终角色名（门面不提供也不该提供目录语义）。
+ * - 主路径 ①：`resolveCanonical(name, gameId, { type: 'character' })`（契约 **v2** 起方向明确）——
+ *   直接得到标准名，再由本插件的**图库目录存在性**裁决是否可用；标准名查自己返回自身，查不到为 `null`。
+ * - 主路径 ②：`resolveAlias(name, gameId, { type })` 的对侧候选（双向、不表方向），用于
+ *   「规范名没有目录」「同一别名对应多个标准名」以及门面还是 v1 的旧安装。
  * - 兜底路径：`resolveRoleNameLocal()` —— 本文件的本地实现（解析 miao `meta-{gs,sr}/character/alias.js`
- *   与两个自定义 cfg），用于已知标准名判定和 Atlas 未命中时的兜底，目录判断复用多源索引。
+ *   与两个自定义 cfg），仅在 Atlas 不可用 / 表为空 / 未命中时启用，目录判断复用多源索引。
  * - **watcher 二选一**：Atlas 可用时不调用 `watchCustomAliasFiles()`（Atlas 首次 `loadAliasMap()` 自己挂），
  *   否则才启用本地那套，避免同一批 cfg 被监听两次。
  *
+ * 门面不提供目录语义，**哪个名字在磁盘上有目录**始终由本插件裁决；Atlas 也不做旅行者折叠
+ * （`空`/`荧` → `旅行者` 只在它的搜索变体层）。
  * 两条路径**不等价**（降级的固有代价）：兜底表只有角色名（1895 条）、键只 `toLowerCase`；
  * Atlas 路径对 `•` / `·` / 无分隔号三种写法等价，且命中面更大。详见 `docs/模块-别名.md`。
  */
@@ -233,16 +236,24 @@ export function resolveRoleNameLocal(input) {
 /**
  * 解析角色名，支持别名（对外唯一入口）
  *
- * 顺序：Atlas 门面（对侧候选 → 图库目录存在性裁决）→ 本地四级回退
+ * 顺序（Atlas 可用时）：
+ *   ① `resolveCanonical(name, gameId, { type: 'character' })` —— 门面契约 v2 起方向明确，
+ *      直接给标准名；标准名有目录就采用（不再需要本地别名表判断「这是不是标准名」）
+ *   ② 标准名没有目录、输入名本身有目录 → 用输入名（历史图库可能只留了别名目录）
+ *   ③ 仍未命中 → `resolveAlias` 的对侧候选逐个过目录（覆盖同一别名指向多个标准名、
+ *      以及门面还是 v1、没有 `resolveCanonical` 的旧安装）
+ *   ④ 都不中 → 本地四级回退
  * @param {string} input - 用户输入的角色名
  * @param {'gs'|'sr'} [game] - 已知游戏时传入（`#预览` 的 `*` / `#星铁` 前缀、`e.game`）；缺省不按游戏过滤
  * @returns {string} 官方角色名，若解析失败则返回原输入
  */
 export function resolveRoleName(input, game) {
   const name = String(input ?? '').trim()
+  // 角色名要拼成目录：空、父目录名与路径分隔符就地拒绝
   if (!name || name === '.' || name === '..' || /[\\/]/.test(name)) return ''
 
-  // 1. Atlas 门面：candidates 是「对侧候选名」（表双向、不含方向），逐个用图库目录存在性裁决
+  const gameId = ATLAS_GAME[game]
+
   if (atlas) {
     try {
       const version = currentAtlasVersion()
@@ -250,10 +261,19 @@ export function resolveRoleName(input, game) {
         buildAliasMap()
         localAliasAtlasVersion = version
       }
-      // 标准名判定也读取当前 cfg 覆盖，随 Atlas 的重建版本一起失效。
-      if (ALIAS_MAP.get(name.toLowerCase()) === name && roleDirExists(name)) return normalizeRoleName(name)
 
-      const { candidates } = atlas.resolveAlias(name, ATLAS_GAME[game])
+      // ① 规范名：v2 门面直接给出方向；旧门面没有该函数则跳过这一步
+      const canonical = typeof atlas.resolveCanonical === 'function'
+        ? atlas.resolveCanonical(name, gameId, { type: 'character' })?.canonical
+        : null
+      if (canonical) {
+        if (roleDirExists(canonical)) return normalizeRoleName(canonical)
+        // ② 规范名没有目录，但输入名本身有目录（历史图库只留了别名目录）
+        if (canonical !== name && roleDirExists(name)) return normalizeRoleName(name)
+      }
+
+      // ③ 对侧候选：兼容旧门面，也覆盖同一别名对应多个标准名的情况
+      const { candidates } = atlas.resolveAlias(name, gameId, { type: 'character' })
       for (const candidate of candidates) {
         if (candidate && candidate !== name && roleDirExists(candidate)) {
           return normalizeRoleName(candidate)
@@ -264,7 +284,7 @@ export function resolveRoleName(input, game) {
     }
   }
 
-  // 2. 本地兜底（Atlas 不可用 / 别名表为空 / 未命中）
+  // ④ 本地兜底（Atlas 不可用 / 别名表为空 / 未命中）
   return resolveRoleNameLocal(name)
 }
 

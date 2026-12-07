@@ -77,7 +77,7 @@ ProfileImg-Plugin — TRSS-Yunzai 的面板图图库管理器：管理默认图�
 15. **重启提示统一 `restartHint()`**（只说「重启 Yunzai」）；同步结果统一 `buildSyncReport()`
 16. **列表合并转发上限 20 张**；可视化每页 20 张（4 列 × 5 行）
 17. **锅巴 schema 每个大 label 一个文件** — `guoba/index.js` 只做拼装；`defSet/config.yaml` 的每个 `${变量}` 必须在 `guoba/index.js` 的 `defaultValues` 里有对应项
-18. **别名来源 Atlas 优先** — 动态 import + try/catch（静态 import 会让未装 Atlas 的机器整插件加载失败）；本地表**始终构建**，承担「已知标准名」判定（Atlas 表双向，不先保标准名就会把标准名改查到别名目录），并按 `getAliasVersion()` 同步失效；**watcher 二选一**；`resolveRoleName(name, game)` 的 game 由命令侧传
+18. **别名来源 Atlas 优先（门面契约 v2）** — 动态 import + try/catch（静态 import 会让未装 Atlas 的机器整插件加载失败）；先用 `resolveCanonical(name, gameId, { type: 'character' })` 拿**规范名**（方向明确），规范名无目录再退回输入名、再退回 `resolveAlias` 候选；旧门面没有 `resolveCanonical` 时靠 `typeof` 探测自动跳过；本地表始终构建，仅作降级兜底并按 `getAliasVersion()` 同步失效；**watcher 二选一**；`resolveRoleName(name, game)` 的 game 由命令侧传
 19. **角色目录读取只走 `resolveRoleDirectory`** — realpath 校验目标必须在源根内（越界 / 目录链接指向源外 / 不存在 → 空串）；屏蔽写入目标目录可能尚不存在、realpath 会失配，走 `getBlockedDir` 的纯字符串安全名判定
 
 ## 测试
