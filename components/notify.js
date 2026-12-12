@@ -11,7 +11,7 @@ export function notifyMaster(msg) {
  * @returns {string}
  */
 export function restartHint () {
-  return '\n⚠️ 请重启 Yunzai 使图库变更生效（miao 只在启动时读取图库源列表）'
+  return '\n⚠️ 请重启 Yunzai 使图库变更生效'
 }
 
 /**

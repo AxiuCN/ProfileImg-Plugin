@@ -63,7 +63,7 @@ export class PreviewProfileImg extends plugin {
       return e.reply(ret.image)
     } catch (err) {
       logger?.error('[ProfileImg-Plugin] 面板图预览渲染异常:', err)
-      return e.reply(`[面板图图库管理器]\n预览渲染失败：${err?.message || err}`)
+      return e.reply(`[面板图图库管理器]\n预览生成失败，请稍后重试`)
     }
   }
 }

@@ -70,7 +70,7 @@ export class InitGallery extends plugin {
       const autoReg = autoRegisterUnregisteredRepos()
       const synced = syncProfileImgSrc()
       if (!synced.ok) {
-        return e.reply('[面板图图库管理器] 注册图库源失败：' + (synced.error || '未知错误'))
+        return e.reply('[面板图图库管理器] 注册图库失败，请检查设置')
       }
 
       // 延迟 1.5s 再发完成消息，避免"检查中"比结果先到
@@ -80,13 +80,13 @@ export class InitGallery extends plugin {
         '[面板图图库管理器] 初始化项检查完成\n',
         `布局状态：${getLayoutState() === 'ready' ? '多图库源布局（正常）' : '尚未注册任何自有图库源'}\n`,
         `图库源列表（${synced.list.length} 个）：\n`,
-        synced.list.map((v, i) => `  ${i + 1}. ${v}`).join('\n') + '\n'
+        synced.list.map((v, i) => `  ${i + 1}. ${path.basename(v.replaceAll('\\', '/'))}`).join('\n') + '\n'
       ]
       if (autoReg.added.length) {
         lines.push(`\n已补充登记：${autoReg.added.map(a => a.name).join('、')}`)
       }
       if (autoReg.failed.length) {
-        lines.push(`\n⚠️ 登记失败：${autoReg.failed.map(f => `${f.name}（${f.error}）`).join('；')}`)
+        lines.push(`\n⚠️ 登记失败：${autoReg.failed.map(f => f.name).join('、')}`)
       }
       const pending = listUnregisteredRepos()
       if (pending.length) {
@@ -94,7 +94,7 @@ export class InitGallery extends plugin {
       }
       if (synced.skipped.length) {
         lines.push(`\n⚠️ ${synced.skipped.length} 个已配置图库无法直读，未注册：` +
-          synced.skipped.map(s => `${s.label}（${s.reason}）`).join('；'))
+          synced.skipped.map(s => s.label).join('、'))
       }
       if (synced.changed) lines.push(restartHint())
       if (synced.list.length <= 1) {
@@ -103,7 +103,7 @@ export class InitGallery extends plugin {
       return e.reply(lines.join(''))
     } catch (err) {
       logger.error('[ProfileImg-Plugin] 图库初始化检查失败:', err)
-      return e.reply('[面板图图库管理器] 初始化检查失败: ' + err.message)
+      return e.reply('[面板图图库管理器] 初始化检查失败，请稍后重试')
     }
   }
 }

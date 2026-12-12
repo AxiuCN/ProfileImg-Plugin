@@ -28,7 +28,7 @@ export class Update extends plugin {
         { reg: '^#主图库强制更新$', fnc: 'forceUpdateMain', permission: 'master' },
         { reg: '^#屏蔽图库更新$', fnc: 'updateBlocked', permission: 'master' },
         { reg: '^#屏蔽图库强制更新$', fnc: 'forceUpdateBlocked', permission: 'master' },
-        { reg: '^#更新第三方图库(?:\s+(.+))?$', fnc: 'updateThirdParty', permission: 'master' }
+        { reg: /^#更新第三方图库(?:\s+(.+))?$/, fnc: 'updateThirdParty', permission: 'master' }
       ]
     })
     this._registerCronTasks()
@@ -90,13 +90,13 @@ export class Update extends plugin {
         if (remoteSha === localSha) continue
         const result = await fastForwardPullAsync(repoDir, branch)
         if (!result.ok) {
-          lines.push(`主图库仓库${repo.id}：更新失败 - ${this._shortMsg(result.msg)}`)
+          lines.push(`主图库仓库${repo.id}：更新失败，请稍后重试`)
           continue
         }
         this._recordRepoVersion(repo.id)
         lines.push(`主图库仓库${repo.id}：更新${result.updated ? '成功' : '完成'}（${localSha} -> ${remoteSha}）`)
       } catch (err) {
-        lines.push(`主图库仓库${repo.id}：更新失败 - ${err.message}`)
+        lines.push(`主图库仓库${repo.id}：更新失败，请稍后重试`)
       } finally {
         lock.release()
       }
@@ -118,12 +118,12 @@ export class Update extends plugin {
                 if (r.ok) {
                   lines.push(`屏蔽图库：更新成功（${localSha} -> ${remoteSha}）`)
                 } else {
-                  lines.push(`屏蔽图库：更新失败 - ${this._shortMsg(r.stderr || r.error)}`)
+                  lines.push(`屏蔽图库：更新失败，请稍后重试`)
                 }
               }
             }
           } catch (err) {
-            lines.push(`屏蔽图库：更新失败 - ${err.message}`)
+            lines.push(`屏蔽图库：更新失败，请稍后重试`)
           } finally {
             lock.release()
           }
@@ -154,12 +154,12 @@ export class Update extends plugin {
           if (remoteSha === localSha) continue
           const result = await fastForwardPullAsync(tp.dir, branch)
           if (!result.ok) {
-            lines.push(`第三方「${tp.name}」：更新失败 - ${this._shortMsg(result.msg)}`)
+            lines.push(`第三方「${tp.name}」：更新失败，请稍后重试`)
             continue
           }
           lines.push(`第三方「${tp.name}」：更新${result.updated ? '成功' : '完成'}（${localSha} -> ${remoteSha}）`)
         } catch (err) {
-          lines.push(`第三方「${tp.name}」：更新失败 - ${this._shortMsg(err.message)}`)
+          lines.push(`第三方「${tp.name}」：更新失败，请稍后重试`)
         } finally {
           lock.release()
         }
@@ -170,7 +170,7 @@ export class Update extends plugin {
     try {
       const synced = syncProfileImgSrc()
       if (!synced.ok) {
-        lines.push(`图库源同步：失败 - ${synced.error || '未知错误'}`)
+        lines.push(`图库源同步：失败，请稍后重试`)
       } else {
         if (synced.changed) {
           lines.push('图库源同步：已更新')
@@ -182,7 +182,7 @@ export class Update extends plugin {
         }
       }
     } catch (err) {
-      lines.push(`图库源同步：失败 - ${err.message}`)
+      lines.push(`图库源同步：失败，请稍后重试`)
     }
 
     notifyMaster(`[面板图图库管理器] 自动更新完成\n${lines.length ? lines.join('\n') : '所有图库已是最新'}`)
@@ -201,11 +201,11 @@ export class Update extends plugin {
     if (arg) {
       tps = tps.filter(tp => tp.name === arg)
       if (tps.length === 0) {
-        return e.reply(`[面板图图库管理器] 未找到启用的第三方图库「${arg}」（config/gallery_config.yaml）`)
+        return e.reply(`[面板图图库管理器] 未找到启用的第三方图库「${arg}」`)
       }
     }
     if (tps.length === 0) {
-      return e.reply('[面板图图库管理器] 未配置启用的第三方图库（config/gallery_config.yaml）')
+      return e.reply('[面板图图库管理器] 未配置启用的第三方图库')
     }
 
     e.reply(`[面板图图库管理器] 开始更新 ${arg ? `第三方图库「${arg}」` : `${tps.length} 个第三方图库`}...`)
@@ -230,9 +230,9 @@ export class Update extends plugin {
 
       try {
         const result = await fastForwardPullAsync(tp.dir, getRepoBranch(tp.dir))
-        results.push(`图库「${tp.name}」：${result.msg}`)
+        results.push(`图库「${tp.name}」：${result.ok ? result.msg : '更新失败，请稍后重试'}`)
       } catch (err) {
-        results.push(`图库「${tp.name}」：更新失败 - ${err.message}`)
+        results.push(`图库「${tp.name}」：更新失败，请稍后重试`)
       } finally {
         lock.release()
       }
@@ -268,7 +268,7 @@ export class Update extends plugin {
         const result = await fastForwardPullAsync(repoDir, getRepoBranch(repoDir))
         if (result.ok) this._recordRepoVersion(repo.id)
         completed++
-        const line = result.ok ? result.msg : `更新失败 - ${this._shortMsg(result.msg)}`
+        const line = result.ok ? result.msg : `更新失败，请稍后重试`
         results.push(`仓库${repo.id}(${repo.name || '默认'})：${line}`)
         if (total > 1) {
           e.reply(`[面板图图库管理器] 更新进度：${completed}/${total}\n仓库${repo.id}(${repo.name || '默认'})：${line}`)
@@ -311,7 +311,7 @@ export class Update extends plugin {
         results.push(`仓库${repo.id}：强制更新成功`)
       } catch (err) {
         completed++
-        results.push(`仓库${repo.id}：强制更新失败 - ${err.message}`)
+        results.push(`仓库${repo.id}：强制更新失败，请稍后重试`)
       } finally {
         lock.release()
       }
@@ -336,7 +336,7 @@ export class Update extends plugin {
       const result = await fastForwardPullAsync(BLOCKED_REPO_DIR, getRepoBranch(BLOCKED_REPO_DIR))
       return e.reply('[面板图图库管理器] 屏蔽图库更新\n' + result.msg)
     } catch (err) {
-      return e.reply('[面板图图库管理器] 屏蔽图库更新失败\n' + err.message)
+      return e.reply('[面板图图库管理器] 屏蔽图库更新失败，请稍后重试')
     } finally {
       lock.release()
     }
@@ -356,7 +356,7 @@ export class Update extends plugin {
       await forceResetAsync(BLOCKED_REPO_DIR, getRepoBranch(BLOCKED_REPO_DIR))
       return e.reply('[面板图图库管理器] 屏蔽图库强制更新成功')
     } catch (err) {
-      return e.reply('[面板图图库管理器] 屏蔽图库强制更新失败\n' + err.message)
+      return e.reply('[面板图图库管理器] 屏蔽图库强制更新失败，请稍后重试')
     } finally {
       lock.release()
     }

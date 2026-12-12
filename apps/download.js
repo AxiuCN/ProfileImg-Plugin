@@ -186,10 +186,10 @@ export class Download extends plugin {
       e.reply(`[面板图图库管理器] 开始下载第三方图库「${repoName}」...`)
       const branch = await detectRemoteBranchAsync(remoteUrl)
       const result = await installRepoAsync(remoteUrl, targetDir, branch, {
-        refuseHint: `如这就是你的本地图库，请在锅巴「第三方图库」或 config/gallery_config.yaml 中新增条目（dir 填 ${targetDir}），无需下载`
+        refuseHint: '如为本地图库，请直接登记该图库，无需下载'
       })
       if (!result.ok) {
-        return e.reply(`[面板图图库管理器] 第三方图库「${repoName}」下载失败\n${result.msg}`)
+        return e.reply(`[面板图图库管理器] 第三方图库「${repoName}」下载失败，请检查图库配置后重试`)
       }
 
       // URL 模式且未登记：写入 gallery_config.yaml（dir 一律绝对路径）
@@ -197,7 +197,7 @@ export class Download extends plugin {
       if (isUrl && !existingTp) {
         const w = addThirdPartyRepo({ name: repoName, dir: targetDir, remoteUrl })
         if (!w.ok) {
-          return e.reply(`[面板图图库管理器] 下载成功但写入配置失败：${w.error}`)
+          return e.reply('[面板图图库管理器] 下载成功，但保存设置失败')
         }
       }
 
@@ -205,9 +205,10 @@ export class Download extends plugin {
       const probe = probeRepo(targetDir)
       const probeMsg = this._probeHint(probe)
 
-      return e.reply(`[面板图图库管理器] 第三方图库「${repoName}」下载完成\n${result.msg}${probeMsg}${buildSyncReport(syncProfileImgSrc())}`)
+      return e.reply(`[面板图图库管理器] 第三方图库「${repoName}」下载完成${probeMsg}${buildSyncReport(syncProfileImgSrc())}`)
     } catch (err) {
-      return e.reply(`[面板图图库管理器] 第三方图库「${repoName}」下载异常\n${err.message}`)
+      logger.error('[ProfileImg-Plugin] 第三方图库下载失败', err)
+      return e.reply(`[面板图图库管理器] 第三方图库「${repoName}」下载失败，请稍后重试`)
     } finally {
       lock.release()
     }
@@ -264,10 +265,10 @@ export class Download extends plugin {
     for (const tp of tps) {
       const resolved = path.resolve(tp.dir)
       if (protectedDirs.has(resolved) || path.parse(resolved).root === resolved) {
-        return e.reply(`[面板图图库管理器] 已拒绝删除：目标目录受保护（${resolved}）`)
+        return e.reply('[面板图图库管理器] 该图库受保护，无法删除')
       }
       if (!fs.existsSync(path.join(resolved, '.git'))) {
-        return e.reply(`[面板图图库管理器] 已拒绝删除：${resolved} 不是 Git 仓库目录\n（如确认要删该目录，请手动处理）`)
+        return e.reply('[面板图图库管理器] 该目录并非下载的图库，已保留')
       }
     }
 
@@ -283,7 +284,7 @@ export class Download extends plugin {
         cfg.thirdParty = cfg.thirdParty.filter(tp => tp.name !== arg)
         const w = writeGalleryConfig(cfg)
         if (!w.ok) {
-          return e.reply(`[面板图图库管理器] 写入配置失败：${w.error}`)
+          return e.reply('[面板图图库管理器] 保存设置失败，请稍后重试')
         }
       }
 
@@ -292,14 +293,14 @@ export class Download extends plugin {
       for (const tp of tps) {
         if (fs.existsSync(tp.dir)) {
           fs.rmSync(tp.dir, { recursive: true, force: true })
-          dirMsg += `\n已删除仓库目录：${tp.dir}`
+          dirMsg += '\n已删除图库目录'
         }
       }
 
       return e.reply(`[面板图图库管理器] 第三方图库「${arg}」已删除${dirMsg}${buildSyncReport(syncProfileImgSrc())}`)
     } catch (err) {
       logger.error('[ProfileImg-Plugin] 删除第三方图库失败:', err)
-      return e.reply('[面板图图库管理器] 删除第三方图库失败: ' + err.message)
+      return e.reply('[面板图图库管理器] 删除第三方图库失败，请稍后重试')
     } finally {
       lock.release()
     }

@@ -69,7 +69,7 @@ export function resolvePreviewTarget ({ miao, roleName, game = 'gs' }) {
  */
 export async function renderPanelPreview ({ e, roleName, n, game }) {
   const miao = await loadMiao()
-  if (!miao) return { ok: false, msg: '当前环境没有可用的 miao-plugin，无法渲染面板预览' }
+  if (!miao) return { ok: false, msg: '预览功能暂不可用' }
 
   const target = resolvePreviewTarget({ miao, roleName, game })
   if (!target) return { ok: false, msg: `没有找到角色「${roleName}」，也没能构造占位面板` }
@@ -78,7 +78,7 @@ export async function renderPanelPreview ({ e, roleName, n, game }) {
   if (!targetImage) return { ok: false, msg: `序号无效：角色${roleName}没有第${n}张图` }
 
   const profile = buildVirtualProfile({ miao, char: target.char })
-  if (!profile) return { ok: false, msg: '虚拟面板构造失败（miao 数据异常），可稍后重试' }
+  if (!profile) return { ok: false, msg: '这张图暂时无法预览' }
 
   const splash = toTemplatePath(targetImage.filePath)
   const dmgCalc = await buildPanelDmgCalc(miao, profile, target.char)
@@ -95,6 +95,6 @@ export async function renderPanelPreview ({ e, roleName, n, game }) {
   })
 
   const image = await miao.Common.render('character/profile-detail', renderData, { e, scale: 1.6, retType: 'base64' })
-  if (!image) return { ok: false, msg: '面板渲染失败（miao 渲染器没有返回图片）' }
+  if (!image) return { ok: false, msg: '预览生成失败，请稍后重试' }
   return { ok: true, image, char: target.char, placeholder: target.placeholder }
 }
