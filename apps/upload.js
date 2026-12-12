@@ -306,7 +306,7 @@ export class UploadWithCompress extends plugin {
       finalBuffer = await this._toTargetFormat(buffer, format, uploadCfg)
     } catch (err) {
       logger.error('[ProfileImg-Plugin] 替换：图片格式转换失败:', err)
-      return e.reply(`[面板图图库管理器] 图片转换失败（${err.message}），请换一张 ${format} 图片重试`)
+      return e.reply(`[面板图图库管理器] 图片转换失败，请换一张 ${format} 图片重试`)
     }
 
     // 主仓库内的文件与 Git 更新共用源级锁（默认图库无需加锁）
@@ -318,7 +318,7 @@ export class UploadWithCompress extends plugin {
       fs.writeFileSync(target.filePath, finalBuffer)
     } catch (err) {
       logger.error('[ProfileImg-Plugin] 替换面板图失败:', err)
-      return e.reply('[面板图图库管理器] 替换失败: ' + err.message)
+      return e.reply('[面板图图库管理器] 替换失败，请稍后重试')
     } finally {
       galleryLock.release()
     }

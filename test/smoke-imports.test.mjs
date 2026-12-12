@@ -142,7 +142,7 @@ check('预览不再改写消息交给 miao（改为本插件内渲染）',
 check('预览先自行校验序号（避免 miao 取不到图时随机回退）', /findImageByN\(/.test(previewSrc))
 check('预览渲染委托 modules/preview',
   /renderPanelPreview/.test(previewSrc) && /modules\/preview\/index\.js/.test(previewSrc))
-check('预览渲染异常有兜底提示', /预览渲染失败/.test(previewSrc))
+check('预览渲染异常不回显错误详情', /预览生成失败，请稍后重试/.test(previewSrc) && !/err\?\.message/.test(previewSrc))
 check('预览原样回复渲染结果（框架已包成图片段，不得自拼 base64://）',
   /e\.reply\(ret\.image\)/.test(previewSrc) &&
   !/base64:\/\/\$\{/.test(previewSrc) && !/['"]base64:\/\/['"]\s*\+/.test(previewSrc))
@@ -162,7 +162,7 @@ check('index.js 不再用 Object.keys(mod)[0] 取插件类',
   !/Object\.keys\(ret\[i\]\.value\)\[0\]/.test(indexSrc))
 check('index.js 的 import 与命名遍历同源（appFiles 过滤一次）',
   /appFiles\.map\(file => import/.test(indexSrc) && /for \(let i = 0; i < appFiles\.length/.test(indexSrc))
-check('index.js 逐条记录 app 注册结果（便于发现漏注册）', /载入: \$\{name\}/.test(indexSrc))
+check('index.js 汇总成功数并保留单项失败信息', /已载入.*Object.keys\(apps\).length/.test(indexSrc) && indexSrc.includes('载入插件错误'))
 check('index.js 图库源初始化不阻塞 apps 注册',
   /initGallerySources\(\)\.catch/.test(indexSrc) && !/await initGallerySources\(\)/.test(indexSrc))
 

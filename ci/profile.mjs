@@ -9,6 +9,7 @@
 export default {
   schema: 1,
   companions: [
+    { repo: 'https://github.com/AxiuCN/Atlas-Plugin', ref: 'master', dir: 'Atlas-Plugin' },
     {
       repo: 'https://github.com/AxiuCN/miao-plugin',
       ref: 'master',

@@ -196,11 +196,9 @@ for (let i = 0; i < appFiles.length; i++) {
     continue
   }
   apps[name] = AppClass
-  // 逐条打出注册结果：某个 app 没进来时能直接看出来（只打一句「载入成功」会完全无声）
-  logger.info(`[ProfileImg-Plugin] 载入: ${name}`)
 }
 
-logger.info('ProfileImg-Plugin 载入成功 owo')
+logger.info(`[ProfileImg-Plugin] 已载入 ${Object.keys(apps).length} 个模块`)
 logger.info('----ProfileImg-Plugin----')
 
 export { apps }

@@ -11,7 +11,7 @@ ProfileImg-Plugin — TRSS-Yunzai 的面板图图库管理器：管理默认图�
 - **单入口** — 有 `index.js` 时框架不注册文件 watcher（无热重载），任何 `.js` / 模板改动都要**完整重启** Yunzai
 - **分层** — `apps/`（事件绑定与命令）→ `modules/`（业务：别名、压缩、预览、状态图数据）→ `model/`（数据访问：Git、源配置、探测、索引、锁）→ `components/`（配置、常量、渲染、通知、文件名解析）→ `resources/`（模板与样式）；细节见 [`docs/架构.md`](docs/架构.md)
 - **回归套件** — `pnpm test`（= `node test/run.mjs`，任意 cwd 可跑，缺前置打印「跳过」并 exit 0）；清单见 [`test/AGENTS.md`](test/AGENTS.md)，数量以 `--list` 为准
-- **公共 CI** — `.github/workflows/ci.yml` 调 `AxiuCN/Yunzai-Plugin-CI`（三平台 × Node 24/26）；`ci/profile.mjs` 声明 miao companion、合成身份与夹具；e2e 场景见 [`test/AGENTS.md`](test/AGENTS.md)
+- **公共 CI** — `.github/workflows/ci.yml` 调 `AxiuCN/Yunzai-Plugin-CI`（Linux、Windows 两平台（macOS 可选） × Node 24/26）；`ci/profile.mjs` 声明 miao companion、合成身份与夹具；e2e 场景见 [`test/AGENTS.md`](test/AGENTS.md)
 
 当前提供：图库状态图（`#图库状态` / `#主图库状态` / `#屏蔽图库状态`）、`#图库帮助`、`#图库初始化`、图库下载 / 更新 / 删除、面板图上传 / 替换 / 删除 / 屏蔽 / 启用 / 重命名、`#xx面板图列表`（含屏蔽列表）、`#xx面板图可视化`（含屏蔽可视化）、`#预览xx面板图N`。
 

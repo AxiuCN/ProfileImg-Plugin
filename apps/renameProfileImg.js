@@ -111,7 +111,7 @@ export class RenameProfileImg extends plugin {
       ].join('\n'))
     } catch (err) {
       logger.error('[ProfileImg-Plugin] 重命名失败:', err)
-      return e.reply('[面板图图库管理器] 重命名失败: ' + err.message)
+      return e.reply('[面板图图库管理器] 重命名失败，请稍后重试')
     }
   }
 }

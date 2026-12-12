@@ -75,7 +75,7 @@ export class DelProfileImg extends plugin {
       return e.reply(`[面板图图库管理器]\n已从${label}删除${roleName}第${n}张面板图(${target.name})`)
     } catch (err) {
       logger.error('[ProfileImg-Plugin] 删除面板图失败:', err)
-      return e.reply('[面板图图库管理器] 删除失败: ' + err.message)
+      return e.reply('[面板图图库管理器] 删除失败，请稍后重试')
     } finally {
       galleryLock.release()
     }

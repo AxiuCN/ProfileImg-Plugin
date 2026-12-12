@@ -144,7 +144,7 @@ export class Visualize extends plugin {
       }
     } catch (err) {
       logger.error('[ProfileImg-Plugin] 可视化失败:', err)
-      return e.reply('[面板图图库管理器] 可视化失败: ' + err.message)
+      return e.reply('[面板图图库管理器] 可视化失败，请稍后重试')
     }
     return true
   }

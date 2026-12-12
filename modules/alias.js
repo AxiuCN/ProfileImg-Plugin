@@ -205,8 +205,8 @@ export function resolveRoleNameLocal(input) {
   }
 
   // 2. 跨所有仓库检查精确匹配（别名未命中或目标目录缺失时）
-  if (result === input && roleDirExists(input)) {
-    result = input
+  if (result === input && process.platform !== 'win32' && roleDirExists(input)) {
+    return normalizeRoleName(input)
   }
 
   // 3. 大小写不敏感匹配 + 4. 模糊匹配（尚未命中时）
@@ -215,7 +215,7 @@ export function resolveRoleNameLocal(input) {
       const charDirs = getAllCharDirs()
       const caseMatch = charDirs.find(dir => dir.toLowerCase() === lowerInput)
       if (caseMatch) {
-        result = caseMatch
+        return normalizeRoleName(caseMatch)
       } else {
         const partialMatches = charDirs.filter(dir => dir.includes(input))
         if (partialMatches.length === 1) result = partialMatches[0]
@@ -345,7 +345,9 @@ export function watchCustomAliasFiles () {
   for (const rel of CUSTOM_ALIAS_FILES) {
     const file = path.join(process.cwd(), rel)
     try {
-      fs.watchFile(file, { interval: WATCH_INTERVAL }, () => scheduleReload())
+      fs.watchFile(file, { interval: WATCH_INTERVAL }, (curr, prev) => {
+      if (curr.nlink || prev.nlink) scheduleReload()
+    })
     } catch (e) {
       logger.warn('[ProfileImg-Plugin] 监听自定义别名文件失败，已跳过:', file, e.message)
     }
