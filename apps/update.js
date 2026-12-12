@@ -9,6 +9,17 @@ import { getThirdPartyRepos, thirdPartyLockId } from '../model/galleryConfig.js'
 import { syncProfileImgSrc } from '../model/profileSrc.js'
 import { guardLayout } from '../model/layoutGuard.js'
 
+// Git 的原始输出可能包含带凭据的地址、命令和本地路径，日志只使用固定类别。
+function logPullFailure (name, message = '') {
+  let reason = 'Git 执行失败'
+  if (/authentication failed|permission denied|access denied|认证失败|权限被拒绝/i.test(message)) reason = '认证或权限错误'
+  else if (/could not resolve host|failed to connect|timed out|无法连接/i.test(message)) reason = '网络连接失败'
+  else if (/not possible to fast-forward|无法快进/i.test(message)) reason = '无法快进合并'
+  else if (/couldn't find remote ref|找不到远程引用/i.test(message)) reason = '远程分支不存在'
+  else if (/does not appear to be a git repository|could not read from remote repository|repository .*not found|无法读取远程仓库/i.test(message)) reason = '远程仓库不可用'
+  logger.warn(`[ProfileImg-Plugin] 第三方图库「${name}」git pull 失败：${reason}`)
+}
+
 /**
  * 多仓库图库更新（手动 + cron 自动，全程异步不阻塞 Bot）
  *
@@ -154,11 +165,13 @@ export class Update extends plugin {
           if (remoteSha === localSha) continue
           const result = await fastForwardPullAsync(tp.dir, branch)
           if (!result.ok) {
+            logPullFailure(tp.name, result.msg)
             lines.push(`第三方「${tp.name}」：更新失败，请稍后重试`)
             continue
           }
           lines.push(`第三方「${tp.name}」：更新${result.updated ? '成功' : '完成'}（${localSha} -> ${remoteSha}）`)
         } catch (err) {
+          logPullFailure(tp.name, err?.message)
           lines.push(`第三方「${tp.name}」：更新失败，请稍后重试`)
         } finally {
           lock.release()
@@ -230,8 +243,10 @@ export class Update extends plugin {
 
       try {
         const result = await fastForwardPullAsync(tp.dir, getRepoBranch(tp.dir))
+        if (!result.ok) logPullFailure(tp.name, result.msg)
         results.push(`图库「${tp.name}」：${result.ok ? result.msg : '更新失败，请稍后重试'}`)
       } catch (err) {
+        logPullFailure(tp.name, err?.message)
         results.push(`图库「${tp.name}」：更新失败，请稍后重试`)
       } finally {
         lock.release()
