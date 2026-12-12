@@ -16,10 +16,10 @@ import { DEFAULT_REPO_DIR, BLOCKED_REPO_DIR } from '../components/constants.js'
  */
 export function checkRepo(gitDir) {
   if (!fs.existsSync(gitDir)) {
-    return { ok: false, msg: `[面板图图库管理器] 仓库目录不存在: ${gitDir}` }
+    return { ok: false, msg: '仓库目录不存在，请检查图库目录或重新下载' }
   }
   if (!fs.existsSync(path.join(gitDir, '.git'))) {
-    return { ok: false, msg: `[面板图图库管理器] 仓库未初始化 Git: ${gitDir}` }
+    return { ok: false, msg: '仓库未初始化 Git，请确认图库已完整克隆' }
   }
   return { ok: true }
 }
