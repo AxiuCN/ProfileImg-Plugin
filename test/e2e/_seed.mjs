@@ -30,4 +30,5 @@ export async function seedGallery ({ framework, fixtures, peer }) {
   if (/无法注册图库源/.test(done.text || '')) {
     throw new Error('miao companion 不支持 profileImgSrc（多图库源），无法进入 ready 布局')
   }
+  return repoDir
 }

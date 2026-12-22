@@ -53,7 +53,7 @@ pnpm test -- --filter=alias   # 只跑文件名含 alias 的
 
 ## e2e（公共 CI，不在 `pnpm test` 内）
 
-`test/e2e/*.e2e.mjs` 由 `AxiuCN/Yunzai-Plugin-CI` 的 reusable workflow 在**真实框架 + 真实 OneBot v11** 下执行，三平台 × Node 24/26 六组合。
+`test/e2e/*.e2e.mjs` 由 `AxiuCN/Yunzai-Plugin-CI` 的 reusable workflow 在**真实框架 + 真实 OneBot v11** 下执行，Linux、Windows × Node 24/26，macOS 可选。
 
 | 场景 | 覆盖 | 前置 |
 |------|------|------|
@@ -66,8 +66,15 @@ pnpm test -- --filter=alias   # 只跑文件名含 alias 的
 | `10-ready-status` | seed 主仓库夹具后 `#图库状态` 出图 | 同上 + Chrome |
 | `11-list` | seed 后列表走 `send_group_forward_msg` | 同上 |
 | `12-preview` | seed 后 `#预览胡桃面板图1` 出图 | 同上 + Chrome |
+| `13-delete-permission` | 普通成员删除被拒，原图字节不变 | ready 夹具 |
+| `14-preview-missing` | 私聊请求不存在的序号，返回引导且不发送其他图片 | 同上 |
+| `15-replace-invalid` | 替换时缺附件、传入损坏的 PNG，均保留原图 | 同上 + sharp |
+| `16-rename-invalid` | 版权字段非法字符和下划线校验，文件名与内容不变 | ready 夹具 |
+| `17-rename-repeat` | 修改作者、来源、备注，重复提交保留同一文件 | 同上 |
+| `18-delete-sequence` | 删除后保留邻图原序号，重复删除与预览缺号均被拒 | 同上 |
+| `19-block-restore` | 屏蔽后隐藏、启用后归位、屏蔽列表别名正常分流 | 同上 |
 
-- **文件前缀即执行顺序**：同一次运行只启动一次 bot，状态继承；`00–05`（fresh）必须在 `10–12`（ready）之前
+- **文件前缀即执行顺序**：同一次运行只启动一次 bot，状态继承；`00–05`（fresh）必须在 `10–19`（ready）之前
 - `_seed.mjs` 不带 `.e2e.mjs`，不是场景；它幂等地把 `ci/fixtures` 铺成主仓库（`getActiveRepoIds()` 恒含 0），再由 `#图库初始化` 把布局切成 `ready`
 - 公共侧不提供本地一键跑，改动后靠 push 触发；失败取 artifact 的 `runner.log` / `bot.log` / `peer-frames.jsonl`
-- 只断言「image 段 / 合并转发动作 / 守卫文案」，不比像素、字体、颜色
+- 检查回复内容、消息段、合并转发动作和合成文件的落盘结果。出图不比像素、字体、颜色
