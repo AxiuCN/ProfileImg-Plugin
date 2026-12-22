@@ -54,7 +54,9 @@ node test/xxx.test.mjs           # 单跑（任意 cwd）
 
 `test/e2e/*.e2e.mjs` 由 `AxiuCN/Yunzai-Plugin-CI` 的 reusable workflow 在**真实框架 + 真实 OneBot v11** 下执行；**`pnpm test` 不包含它们**（`test/run.mjs` 只扫 `test/` 根下的 `*.test.mjs`）。
 
-- 文件前缀就是执行顺序：同一次运行只启动一次 bot，`00–05`（fresh 守卫）在 `10–12`（ready 夹具）之前，状态会继承；
+- 文件前缀就是执行顺序：同一次运行只启动一次 bot，`00–05`（fresh 守卫）在 `10–19`（ready 夹具）之前，状态会继承；
 - `_seed.mjs` 不带 `.e2e.mjs`，不会被当成场景；它幂等地把 `ci/fixtures` 铺成主仓库，再由 `#图库初始化` 让布局变 `ready`；
 - 公共侧不提供本地一键跑，改动后靠 push 触发；失败时取 artifact 里的 `runner.log` / `bot.log` / `peer-frames.jsonl`；
-- 断言口径：只断言「收到 image 段 / 合并转发动作 / 守卫文案」，不比像素、字体、颜色（三平台 Chrome 有差异）。
+- 断言口径：检查回复文案、消息段、合并转发动作，以及操作前后文件名和字节。渲染图不比像素、字体或颜色。
+
+`13–19` 通过 `_panel.mjs` 在每个场景开始时重新铺设胡桃 1 号图。普通成员和主人使用 `ci/profile.mjs` 声明的合成身份，覆盖删除权限、私聊预览、损坏附件、版权重命名、序号保留和屏蔽恢复。损坏附件使用本地 data URL，验证下载成功但解码失败时原图仍在。修改夹具的场景在 `finally` 中恢复对应文件，屏蔽前要求合成角色的屏蔽目录为空。
