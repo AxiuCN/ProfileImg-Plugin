@@ -38,6 +38,10 @@ try {
   // 固定本地 Git 错误文案，避免系统语言影响错误类别断言。
   process.env.LANGUAGE = 'C'
   process.env.GIT_ALLOW_PROTOCOL = 'file'
+  // 临时 bot 根嵌在插件的测试目录里，Windows 下 Git 的内部路径可能超过 260 字符。
+  if (process.platform === 'win32') {
+    process.env.GIT_CONFIG_PARAMETERS = `${process.env.GIT_CONFIG_PARAMETERS || ''} 'core.longpaths=true'`.trim()
+  }
   execFileSync('git', ['init', '-q', '-b', 'main', repo])
   execFileSync('git', ['-C', repo, 'remote', 'add', 'origin', remoteUrl])
 
@@ -59,7 +63,47 @@ try {
   check('批量更新区分目录缺失和未初始化', batch.text.includes('图库「缺目录」：仓库目录不存在') && batch.text.includes('图库「空目录」：仓库未初始化 Git'))
   check('拉取失败群内只提示重试', batch.text.includes('图库「断开」：更新失败，请稍后重试') && !/fatal:|git pull/i.test(batch.text))
   check('批量拉取失败也有安全诊断', batch.log === failed.log)
+
+  // 三类图库都来自同一个本地远端。先验证版本一致，再断开远端，保留上次的跟踪分支。
+  const { DEFAULT_REPO_DIR, BLOCKED_REPO_DIR } = await import(mod('components/constants.js'))
+  const origin = path.join(root, 'origin')
+  const role = path.join(origin, 'normal-character', '胡桃')
+  fs.mkdirSync(role, { recursive: true })
+  fs.writeFileSync(path.join(role, '1.png'), '')
+  execFileSync('git', ['init', '-q', '-b', 'main', origin])
+  execFileSync('git', ['-C', origin, 'add', '.'])
+  execFileSync('git', ['-C', origin, '-c', 'user.name=CI', '-c', 'user.email=ci@example.org', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'seed'])
+  const extra = { name: '外部', dir: path.join(root, 'extra'), remoteUrl: origin }
+  fs.writeFileSync(path.join(config, 'gallery_config.yaml'), JSON.stringify({ thirdParty: [extra] }))
+  for (const dir of [DEFAULT_REPO_DIR, BLOCKED_REPO_DIR, extra.dir]) {
+    execFileSync('git', ['clone', '-q', origin, dir])
+  }
+  const notices = []
+  globalThis.Bot = { masterQQ: [1], pickFriend: () => ({ sendMsg: m => notices.push(m) }) }
+  const { syncProfileImgSrc } = await import(mod('model/profileSrc.js'))
+  syncProfileImgSrc()
+  await app._autoUpdateAll()
+  check('三类图库均可访问且版本一致时通知已是最新', notices.pop()?.includes('所有图库已是最新'))
+
+  const replies = []
+  const group = { group_id: 1, reply: m => replies.push(m) }
+  await app.updateBlocked(group)
+  check('屏蔽图库正常拉取时保留版本提示', replies.at(-1)?.endsWith('屏蔽图库更新\n已是最新'))
+
+  fs.renameSync(origin, remoteUrl)
+  logs.length = 0
+  await app.updateBlocked(group)
+  check('屏蔽图库拉取失败只提示重试', replies.at(-1) === '[面板图图库管理器] 屏蔽图库更新失败，请稍后重试')
+  check('屏蔽图库拉取失败记录错误类别', /屏蔽图库.*git pull.*远程仓库不可用/.test(logs.flat().join('\n')))
+  await app._autoUpdateAll()
+  const notice = notices.pop() || ''
+  for (const label of ['主图库仓库0', '屏蔽图库', '第三方「外部」']) {
+    check(`${label}：无法获取远端版本时明确提示`, notice.includes(`${label}：检查远程版本失败`))
+  }
+  check('自动检查失败不能误报已是最新', !notice.includes('所有图库已是最新'))
+  check('通知、群回复与日志不回显 Git 原文或路径', !/gallery-update-|fatal:|Command failed/i.test([notice, ...replies, ...logs.flat()].join('\n')))
 } finally {
+  delete globalThis.Bot
   process.chdir(appRoot)
   fs.rmSync(root, { recursive: true, force: true })
 }
