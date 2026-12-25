@@ -66,12 +66,22 @@ function _ensureLockDir() {
 /**
  * 获取仓库操作锁（文件锁）
  * @param {string} id - 仓库标识："0" / "1" / "blocked"
- * @param {string} operation - 操作描述，用于日志和冲突提示
+ * @param {string} operation - 操作描述，仅写入锁文件供本地排查
  * @param {'download'|'update'|'default'} type - 操作类型，决定过期阈值
  * @returns {{ ok: true, release: () => void } | { ok: false, msg: string }}
  */
 export function acquireLock(id, operation, type = 'default') {
+  // 调用方会把 msg 直接发到群里，不能带出系统错误中的路径或锁文件里的原文。
+  try {
+    return tryAcquireLock(id, operation, type)
+  } catch {
+    return { ok: false, msg: '无法获取图库操作锁，请稍后重试' }
+  }
+}
+
+function tryAcquireLock(id, operation, type) {
   _ensureLockDir()
+  const busy = { ok: false, msg: '图库正在被其他操作占用，请稍后再试' }
   // id 会作为锁文件名，`:` `/` 等在 Windows 上非法（`tp:MBT` 会写到子目录），统一消毒
   const safeId = String(id).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
   const lockFile = path.join(LOCK_DIR, `${safeId}.lock`)
@@ -90,23 +100,25 @@ export function acquireLock(id, operation, type = 'default') {
     if (age > threshold) {
       logger.warn(`[ProfileImg-Plugin] 仓库${id}的锁文件已过期（${Math.round(age / 60000)}分钟），强制接管`)
     } else {
+      // 仅格式损坏时接管。读取失败时不能删除可能仍在使用的锁。
+      const raw = fs.readFileSync(lockFile, 'utf8')
       try {
-        const info = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
-        return { ok: false, msg: `仓库${id}正在${info.operation}，请稍后再试` }
-      } catch {
-        // 锁文件损坏 → 接管（下面用 wx 原子抢占，抢不到说明别人刚建好）
+        JSON.parse(raw)
+        return busy
+      } catch (e) {
+        if (!(e instanceof SyntaxError)) throw e
       }
     }
     // 过期 / 损坏的锁先删掉，再原子创建
-    try { fs.unlinkSync(lockFile) } catch {}
+    fs.unlinkSync(lockFile)
   }
 
   // wx = 已存在则失败：避免 existsSync 与写入之间的空档被两个操作同时穿过
   try {
     fs.writeFileSync(lockFile, payload, { flag: 'wx' })
   } catch (e) {
-    if (e.code === 'EEXIST') return { ok: false, msg: `仓库${id}正在被其他操作占用，请稍后再试` }
-    return { ok: false, msg: `创建锁文件失败：${e.message}` }
+    if (e.code === 'EEXIST') return busy
+    throw e
   }
 
   return {

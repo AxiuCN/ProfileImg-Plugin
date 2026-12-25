@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { appRoot, checker, ensureTmpDir, installFrameworkStubs, logs, mod, skip } from './_helper.mjs'
+import { pathToFileURL } from 'node:url'
+import { appRoot, checker, ensureTmpDir, installFrameworkStubs, logs, pluginRoot, skip } from './_helper.mjs'
 
 installFrameworkStubs()
 try {
@@ -15,6 +16,12 @@ const root = fs.mkdtempSync(path.join(ensureTmpDir(), 'gallery-update-'))
 try {
   // 插件按 cwd 定位图库与 miao 配置，导入前切换到临时 bot 根。
   process.chdir(root)
+  // 锁目录跟随 git.js 的位置。只在副本中占锁和制造目录故障，避免碰到运行中的仓库锁。
+  const sandbox = path.join(root, 'plugins/ProfileImg-Plugin')
+  for (const part of ['apps/update.js', 'components', 'model']) {
+    fs.cpSync(path.join(pluginRoot, part), path.join(sandbox, part), { recursive: true })
+  }
+  const mod = file => pathToFileURL(path.join(sandbox, file)).href
   const { Update } = await import(mod('apps/update.js'))
   const app = new Update()
   const rule = app.rule.find(item => item.fnc === 'updateThirdParty')
@@ -72,7 +79,8 @@ try {
   fs.writeFileSync(path.join(role, '1.png'), '')
   execFileSync('git', ['init', '-q', '-b', 'main', origin])
   execFileSync('git', ['-C', origin, 'add', '.'])
-  execFileSync('git', ['-C', origin, '-c', 'user.name=CI', '-c', 'user.email=ci@example.org', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'seed'])
+  const commit = message => execFileSync('git', ['-C', origin, '-c', 'user.name=CI', '-c', 'user.email=ci@example.org', '-c', 'commit.gpgsign=false', 'commit', '-qm', message])
+  commit('seed')
   const extra = { name: '外部', dir: path.join(root, 'extra'), remoteUrl: origin }
   fs.writeFileSync(path.join(config, 'gallery_config.yaml'), JSON.stringify({ thirdParty: [extra] }))
   for (const dir of [DEFAULT_REPO_DIR, BLOCKED_REPO_DIR, extra.dir]) {
@@ -90,6 +98,58 @@ try {
   await app.updateBlocked(group)
   check('屏蔽图库正常拉取时保留版本提示', replies.at(-1)?.endsWith('屏蔽图库更新\n已是最新'))
 
+  const { acquireLock, acquireLocks, getLocalSha } = await import(mod('model/git.js'))
+  const { thirdPartyLockId } = await import(mod('model/galleryConfig.js'))
+  const labels = ['主图库仓库0', '屏蔽图库', '第三方「外部」']
+  const dirs = [DEFAULT_REPO_DIR, BLOCKED_REPO_DIR, extra.dir]
+  const old = getLocalSha(origin)
+  fs.writeFileSync(path.join(role, '2.png'), 'new')
+  execFileSync('git', ['-C', origin, 'add', '.'])
+  commit('second')
+  const latest = getLocalSha(origin)
+  const held = acquireLocks(['0', 'blocked', thirdPartyLockId(extra)].map(id => ({ id, operation: remoteUrl })))
+  if (!held.ok) throw new Error(held.msg)
+  try {
+    await app._autoUpdateAll()
+    const busy = notices.pop() || ''
+    for (const label of labels) {
+      check(`${label}：通知本次因占用跳过`, busy.includes(`${label}：本次跳过，图库正在被其他操作占用`))
+    }
+    check('被占用时不误报最新或回显锁文件内容', !/所有图库已是最新|fake-token/.test(busy))
+    check('已占用的仓库未被修改', old && old !== latest && dirs.every(dir => getLocalSha(dir) === old))
+  } finally {
+    held.release()
+  }
+  const main = acquireLock('0', '维护')
+  if (!main.ok) throw new Error(main.msg)
+  try {
+    await app._autoUpdateAll()
+    check('主库被占用时仍继续更新其余图库', getLocalSha(DEFAULT_REPO_DIR) === old &&
+      getLocalSha(BLOCKED_REPO_DIR) === latest && getLocalSha(extra.dir) === latest)
+  } finally {
+    main.release()
+  }
+  await app._autoUpdateAll()
+  check('释放后均能拉取新版本', dirs.every(dir => getLocalSha(dir) === latest))
+
+  const lockDir = path.join(sandbox, 'data/git-locks')
+  fs.rmdirSync(lockDir)
+  fs.writeFileSync(lockDir, '占用目录位置')
+  await app.updateBlocked(group)
+  check('锁文件创建失败时群内不显示本机路径', replies.at(-1) === '[面板图图库管理器] 无法获取图库操作锁，请稍后重试')
+  await app._autoUpdateAll()
+  const unavailable = notices.pop() || ''
+  check('锁异常逐项通知且不回显错误原文', labels.every(label => unavailable.includes(label)) &&
+    unavailable.includes('无法获取图库操作锁') && !/所有图库已是最新|gallery-update-|git-locks/.test(unavailable))
+  fs.unlinkSync(lockDir)
+  const dataDir = path.dirname(lockDir)
+  fs.renameSync(dataDir, dataDir + '-backup')
+  fs.writeFileSync(dataDir, '阻止创建锁目录')
+  const error = acquireLock('blocked', '测试')
+  check('锁目录无法创建时返回安全提示', !error.ok && error.msg === '无法获取图库操作锁，请稍后重试')
+  fs.unlinkSync(dataDir)
+  fs.renameSync(dataDir + '-backup', dataDir)
+
   fs.renameSync(origin, remoteUrl)
   logs.length = 0
   await app.updateBlocked(group)
@@ -97,7 +157,7 @@ try {
   check('屏蔽图库拉取失败记录错误类别', /屏蔽图库.*git pull.*远程仓库不可用/.test(logs.flat().join('\n')))
   await app._autoUpdateAll()
   const notice = notices.pop() || ''
-  for (const label of ['主图库仓库0', '屏蔽图库', '第三方「外部」']) {
+  for (const label of labels) {
     check(`${label}：无法获取远端版本时明确提示`, notice.includes(`${label}：检查远程版本失败`))
   }
   check('自动检查失败不能误报已是最新', !notice.includes('所有图库已是最新'))

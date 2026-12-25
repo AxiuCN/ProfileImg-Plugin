@@ -92,7 +92,10 @@ export class Update extends plugin {
       if (!check.ok) { lines.push(`主图库仓库${repo.id}：${check.msg}`); continue }
 
       const lock = acquireLock(String(repo.id), '自动更新', 'update')
-      if (!lock.ok) continue
+      if (!lock.ok) {
+        lines.push(`主图库仓库${repo.id}：本次跳过，${lock.msg}`)
+        continue
+      }
       try {
         const branch = getRepoBranch(repoDir)
         const remoteSha = await getRemoteShaAsync(repoDir, branch)
@@ -143,6 +146,8 @@ export class Update extends plugin {
           } finally {
             lock.release()
           }
+        } else {
+          lines.push(`屏蔽图库：本次跳过，${lock.msg}`)
         }
       } else {
         lines.push(`屏蔽图库：${check.msg}`)
@@ -161,7 +166,10 @@ export class Update extends plugin {
         if (!check.ok) { lines.push(`第三方「${tp.name}」：${check.msg}`); continue }
 
         const lock = acquireLock(thirdPartyLockId(tp), '第三方图库自动更新', 'update')
-        if (!lock.ok) continue
+        if (!lock.ok) {
+          lines.push(`第三方「${tp.name}」：本次跳过，${lock.msg}`)
+          continue
+        }
         try {
           const branch = getRepoBranch(tp.dir)
           const remoteSha = await getRemoteShaAsync(tp.dir, branch)

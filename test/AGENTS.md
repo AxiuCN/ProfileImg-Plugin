@@ -37,8 +37,8 @@ pnpm test -- --filter=alias   # 只跑文件名含 alias 的
 | `profile-src` | miao `profile.js` 读写与能力探测 + 源列表构建（分组展开、主仓库不支持分组） | miao 配置模板 |
 | `layout-guard` / `layout-notice` | 布局两态守卫（`ready` 放行 / `fresh` 拦截与 `allowFresh`）/ 启动提示两状态与 24h 节流、失败重试 | miao 配置模板 / 无 |
 | `gallery-index` | 多源索引（源列表、跨源读取、段位升序、`.bak` 排除、统计）+ `resolveRoleDirectory` 的源内范围校验 | miao 配置模板 |
-| `gallery-lock` | 锁：id 归属、二次获取被拒、多锁回滚、过期 / 损坏接管、文件名消毒 | 无 |
-| `gallery-update` | 第三方图库按名与批量更新、目录检查、屏蔽与第三方图库拉取失败提示及安全日志、三类图库远程版本检查 | Git（本地） |
+| `gallery-lock` | 锁：id 归属、二次获取被拒且隐藏锁文件内容、多锁回滚、过期 / 损坏接管、文件名消毒 | 无 |
+| `gallery-update` | 第三方图库按名与批量更新、目录检查、屏蔽与第三方图库拉取失败提示及安全日志、三类图库远程版本检查、占锁跳过与恢复、锁目录异常提示 | Git（本地） |
 | `preview-panel` | 虚拟面板 + 渲染数据齐备 + 立绘路径 + 命令解析与占位骨架 + 失败分支 | miao 内部模块与模板 |
 | `command-prefix` | 星铁前缀就地放行（角色名捕获干净）+ 非归一写法负例 | 无 |
 | `visualize-cmd` | 可视化 / 屏蔽列表写法路由（屏蔽优先）+ 屏蔽数据源定位 + `getBlockedDir` 安全名 | 无 |
