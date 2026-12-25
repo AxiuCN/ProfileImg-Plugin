@@ -83,6 +83,7 @@ export class Update extends plugin {
   async _autoUpdateAll() {
     const cfg = getPluginConfig()?.gallery || {}
     const lines = []
+    let checked = 0
 
     // ① 主图库（逐仓库）
     for (const repo of this._getActiveRepos()) {
@@ -104,6 +105,7 @@ export class Update extends plugin {
           continue
         }
         const localSha = getLocalSha(repoDir)
+        checked++
         if (remoteSha === localSha) continue
         const result = await fastForwardPullAsync(repoDir, branch)
         if (!result.ok) {
@@ -132,6 +134,7 @@ export class Update extends plugin {
               lines.push('屏蔽图库：检查远程版本失败，请稍后重试')
             } else {
               const localSha = getLocalSha(BLOCKED_REPO_DIR)
+              checked++
               if (remoteSha !== localSha) {
                 const r = await gitExecAsync(BLOCKED_REPO_DIR, ['pull', 'origin', blockedBranch, '--allow-unrelated-histories'], 60000)
                 if (r.ok) {
@@ -178,6 +181,7 @@ export class Update extends plugin {
             continue
           }
           const localSha = getLocalSha(tp.dir)
+          checked++
           if (remoteSha === localSha) continue
           const result = await fastForwardPullAsync(tp.dir, branch)
           if (!result.ok) {
@@ -214,7 +218,10 @@ export class Update extends plugin {
       lines.push(`图库源同步：失败，请稍后重试`)
     }
 
-    notifyMaster(`[面板图图库管理器] 自动更新完成\n${lines.length ? lines.join('\n') : '所有图库已是最新'}`)
+    if (!lines.length) {
+      lines.push(checked ? `本次检查的 ${checked} 个图库已是最新` : '本次没有启用自动更新的图库')
+    }
+    notifyMaster(`[面板图图库管理器] 自动更新完成\n${lines.join('\n')}`)
   }
 
   // ========== 手动更新命令（全异步） ==========

@@ -91,7 +91,7 @@ try {
   const { syncProfileImgSrc } = await import(mod('model/profileSrc.js'))
   syncProfileImgSrc()
   await app._autoUpdateAll()
-  check('三类图库均可访问且版本一致时通知已是最新', notices.pop()?.includes('所有图库已是最新'))
+  check('三类图库均可访问且版本一致时报告检查数量', notices.pop()?.endsWith('本次检查的 3 个图库已是最新'))
 
   const replies = []
   const group = { group_id: 1, reply: m => replies.push(m) }
@@ -115,7 +115,7 @@ try {
     for (const label of labels) {
       check(`${label}：通知本次因占用跳过`, busy.includes(`${label}：本次跳过，图库正在被其他操作占用`))
     }
-    check('被占用时不误报最新或回显锁文件内容', !/所有图库已是最新|fake-token/.test(busy))
+    check('被占用时不误报最新或回显锁文件内容', !/已是最新|fake-token/.test(busy))
     check('已占用的仓库未被修改', old && old !== latest && dirs.every(dir => getLocalSha(dir) === old))
   } finally {
     held.release()
@@ -132,6 +132,26 @@ try {
   await app._autoUpdateAll()
   check('释放后均能拉取新版本', dirs.every(dir => getLocalSha(dir) === latest))
 
+  // 远端继续前进，关闭更新的图库应保持原版本，且不计入「已是最新」。
+  fs.writeFileSync(path.join(role, '3.png'), 'third')
+  execFileSync('git', ['-C', origin, 'add', '.'])
+  commit('third')
+  const configFile = path.join(config, 'config.yaml')
+  const gallery = { repos: [{ id: 0, autoUpdate: false }], blocked: { enabled: false }, thirdPartyUpdate: { enabled: false } }
+  fs.writeFileSync(configFile, JSON.stringify({ gallery }))
+  await app._autoUpdateAll()
+  check('未启用任何图库时不误报最新', notices.pop()?.endsWith('本次没有启用自动更新的图库') &&
+    dirs.every(dir => getLocalSha(dir) === latest))
+  gallery.blocked.enabled = true
+  fs.writeFileSync(configFile, JSON.stringify({ gallery }))
+  await app._autoUpdateAll()
+  check('仅启用屏蔽图库时能更新该库', notices.pop()?.includes('屏蔽图库：更新成功') &&
+    getLocalSha(BLOCKED_REPO_DIR) === getLocalSha(origin))
+  await app._autoUpdateAll()
+  check('仅屏蔽图库追平时只报告本次检查的一个图库', notices.pop()?.endsWith('本次检查的 1 个图库已是最新') &&
+    getLocalSha(DEFAULT_REPO_DIR) === latest && getLocalSha(extra.dir) === latest)
+  fs.unlinkSync(configFile)
+
   const lockDir = path.join(sandbox, 'data/git-locks')
   fs.rmdirSync(lockDir)
   fs.writeFileSync(lockDir, '占用目录位置')
@@ -140,7 +160,7 @@ try {
   await app._autoUpdateAll()
   const unavailable = notices.pop() || ''
   check('锁异常逐项通知且不回显错误原文', labels.every(label => unavailable.includes(label)) &&
-    unavailable.includes('无法获取图库操作锁') && !/所有图库已是最新|gallery-update-|git-locks/.test(unavailable))
+    unavailable.includes('无法获取图库操作锁') && !/已是最新|gallery-update-|git-locks/.test(unavailable))
   fs.unlinkSync(lockDir)
   const dataDir = path.dirname(lockDir)
   fs.renameSync(dataDir, dataDir + '-backup')
@@ -160,7 +180,7 @@ try {
   for (const label of labels) {
     check(`${label}：无法获取远端版本时明确提示`, notice.includes(`${label}：检查远程版本失败`))
   }
-  check('自动检查失败不能误报已是最新', !notice.includes('所有图库已是最新'))
+  check('自动检查失败不能误报已是最新', !notice.includes('已是最新'))
   check('通知、群回复与日志不回显 Git 原文或路径', !/gallery-update-|fatal:|Command failed/i.test([notice, ...replies, ...logs.flat()].join('\n')))
 } finally {
   delete globalThis.Bot
