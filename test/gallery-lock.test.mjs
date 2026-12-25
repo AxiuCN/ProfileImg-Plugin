@@ -44,7 +44,7 @@ try {
   check('锁文件名做了消毒', fs.existsSync(lockFile(tmpId)))
 
   const second = acquireLock(tmpId, '第二次操作', 'update')
-  check('同一把锁被占用时拒绝', second.ok === false && second.msg.includes('测试操作'), second.msg)
+  check('同一把锁被占用时拒绝且不回显文件内容', !second.ok && second.msg.includes('占用') && !second.msg.includes('测试操作'), second.msg)
   check('拒绝时不覆盖已有锁信息', JSON.parse(fs.readFileSync(lockFile(tmpId), 'utf8')).operation === '测试操作')
 
   first.release()
