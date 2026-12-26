@@ -45,6 +45,14 @@ try {
   // 固定本地 Git 错误文案，避免系统语言影响错误类别断言。
   process.env.LANGUAGE = 'C'
   process.env.GIT_ALLOW_PROTOCOL = 'file'
+  // 屏蔽图库分叉时让 pull 生成合并提交，不依赖宿主机的身份、签名或拉取偏好。
+  process.env.GIT_MERGE_AUTOEDIT = 'no'
+  process.env.GIT_CONFIG_GLOBAL = path.join(root, 'gitconfig')
+  fs.writeFileSync(process.env.GIT_CONFIG_GLOBAL, [
+    '[user]', 'name = CI', 'email = ci@example.org',
+    '[commit]', 'gpgsign = false',
+    '[pull]', 'rebase = false', 'ff = true'
+  ].join('\n'))
   // 临时 bot 根嵌在插件的测试目录里，Windows 下 Git 的内部路径可能超过 260 字符。
   if (process.platform === 'win32') {
     process.env.GIT_CONFIG_PARAMETERS = `${process.env.GIT_CONFIG_PARAMETERS || ''} 'core.longpaths=true'`.trim()
@@ -79,7 +87,7 @@ try {
   fs.writeFileSync(path.join(role, '1.png'), '')
   execFileSync('git', ['init', '-q', '-b', 'main', origin])
   execFileSync('git', ['-C', origin, 'add', '.'])
-  const commit = message => execFileSync('git', ['-C', origin, '-c', 'user.name=CI', '-c', 'user.email=ci@example.org', '-c', 'commit.gpgsign=false', 'commit', '-qm', message])
+  const commit = (message, dir = origin) => execFileSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', 'commit', '-qm', message])
   commit('seed')
   const extra = { name: '外部', dir: path.join(root, 'extra'), remoteUrl: origin }
   fs.writeFileSync(path.join(config, 'gallery_config.yaml'), JSON.stringify({ thirdParty: [extra] }))
@@ -151,6 +159,37 @@ try {
   check('仅屏蔽图库追平时只报告本次检查的一个图库', notices.pop()?.endsWith('本次检查的 1 个图库已是最新') &&
     getLocalSha(DEFAULT_REPO_DIR) === latest && getLocalSha(extra.dir) === latest)
   fs.unlinkSync(configFile)
+
+  await app._autoUpdateAll()
+  const fastForward = notices.pop() || ''
+  const third = getLocalSha(origin)
+  check('主图库和第三方图库快进时报告实际版本', [0, 2].every(i =>
+    getLocalSha(dirs[i]) === third && fastForward.includes(`${labels[i]}：更新成功（${latest} -> ${third}）`)))
+
+  // 三个克隆分别领先远端一个提交。拉取成功时本地版本仍可能保持原样。
+  for (const dir of dirs) {
+    fs.writeFileSync(path.join(dir, 'local.txt'), 'local')
+    execFileSync('git', ['-C', dir, 'add', 'local.txt'])
+    commit('local', dir)
+  }
+  const ahead = dirs.map(getLocalSha)
+  await app._autoUpdateAll()
+  const unchanged = notices.pop() || ''
+  for (const [i, label] of labels.entries()) {
+    check(`${label}：本地领先时保留提交且不报告版本变化`, ahead[i] && ahead[i] !== third &&
+      getLocalSha(dirs[i]) === ahead[i] && unchanged.split('\n').includes(`${label}：本地版本未变化`))
+  }
+
+  fs.writeFileSync(path.join(role, '4.png'), 'fourth')
+  execFileSync('git', ['-C', origin, 'add', '.'])
+  commit('fourth')
+  await app._autoUpdateAll()
+  const diverged = notices.pop() || ''
+  const merged = getLocalSha(BLOCKED_REPO_DIR)
+  check('屏蔽图库分叉后报告本地合并提交', merged && merged !== ahead[1] && merged !== getLocalSha(origin) &&
+    diverged.includes(`屏蔽图库：更新成功（${ahead[1]} -> ${merged}）`))
+  check('主图库和第三方图库分叉时仍拒绝非快进更新', [0, 2].every(i =>
+    getLocalSha(dirs[i]) === ahead[i] && diverged.includes(`${labels[i]}：更新失败，请稍后重试`)))
 
   const lockDir = path.join(sandbox, 'data/git-locks')
   fs.rmdirSync(lockDir)

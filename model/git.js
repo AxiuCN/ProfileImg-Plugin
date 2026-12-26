@@ -386,7 +386,7 @@ export async function fastForwardPullAsync(gitDir, branch = 'main') {
     const r = await gitExecAsync(gitDir, ['pull', 'origin', branch, '--ff-only'], 60000)
     if (!r.ok) throw new Error(r.error)
     const after = getLocalSha(gitDir)
-    return { ok: true, updated: before !== after, msg: before !== after ? '已更新' : '已是最新' }
+    return { ok: true, before, after, updated: before !== after, msg: before !== after ? '已更新' : '已是最新' }
   } catch (e) {
     return { ok: false, updated: false, msg: e.message }
   }
