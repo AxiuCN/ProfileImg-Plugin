@@ -29,7 +29,7 @@ ProfileImg-Plugin — TRSS-Yunzai 的面板图图库管理器：管理默认图�
 | 帮助图 | `apps/help.js`（5） | `#图库帮助` | all |
 | 初始化 | `apps/initGallery.js`（5） | `#图库初始化` | master |
 | 下载 / 更新 / 删除图库 | `apps/download.js` / `apps/update.js`（5） | `#下载主图库` / `#主图库更新` / `#下载第三方图库 <URL> [目标目录]` / `#更新第三方图库 [图库名]` / `#删除第三方图库 <名>` … | master |
-| 自动更新 | `apps/update.js` | 统一 cron，仅汇总实际检查的图库，按库报告远程检查失败或取锁跳过 | 系统任务 |
+| 自动更新 | `apps/update.js` | 统一 cron，仅汇总实际检查的图库，按库报告拉取前后的本地版本变化、远程检查失败或取锁跳过 | 系统任务 |
 
 **新增功能**：`apps/` 下新建一个 `.js`（export 一个继承 `plugin` 的 class），`index.js` 自动发现，无需改入口。
 

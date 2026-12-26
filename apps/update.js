@@ -20,6 +20,13 @@ function logPullFailure (label, message = '') {
   logger.warn(`[ProfileImg-Plugin] ${label} git pull 失败：${reason}`)
 }
 
+// 本地领先时拉取可能不移动 HEAD，屏蔽图库合并后也可能产生新的本地提交。
+function describePull (before, after) {
+  if (!before || !after) return '无法确认本地版本变化'
+  if (before === after) return '本地版本未变化'
+  return `更新成功（${before} -> ${after}）`
+}
+
 /**
  * 多仓库图库更新（手动 + cron 自动，全程异步不阻塞 Bot）
  *
@@ -113,7 +120,7 @@ export class Update extends plugin {
           continue
         }
         this._recordRepoVersion(repo.id)
-        lines.push(`主图库仓库${repo.id}：更新${result.updated ? '成功' : '完成'}（${localSha} -> ${remoteSha}）`)
+        lines.push(`主图库仓库${repo.id}：${describePull(result.before, result.after)}`)
       } catch (err) {
         lines.push(`主图库仓库${repo.id}：更新失败，请稍后重试`)
       } finally {
@@ -138,7 +145,7 @@ export class Update extends plugin {
               if (remoteSha !== localSha) {
                 const r = await gitExecAsync(BLOCKED_REPO_DIR, ['pull', 'origin', blockedBranch, '--allow-unrelated-histories'], 60000)
                 if (r.ok) {
-                  lines.push(`屏蔽图库：更新成功（${localSha} -> ${remoteSha}）`)
+                  lines.push(`屏蔽图库：${describePull(localSha, getLocalSha(BLOCKED_REPO_DIR))}`)
                 } else {
                   lines.push(`屏蔽图库：更新失败，请稍后重试`)
                 }
@@ -189,7 +196,7 @@ export class Update extends plugin {
             lines.push(`第三方「${tp.name}」：更新失败，请稍后重试`)
             continue
           }
-          lines.push(`第三方「${tp.name}」：更新${result.updated ? '成功' : '完成'}（${localSha} -> ${remoteSha}）`)
+          lines.push(`第三方「${tp.name}」：${describePull(result.before, result.after)}`)
         } catch (err) {
           logPullFailure(`第三方图库「${tp.name}」`, err?.message)
           lines.push(`第三方「${tp.name}」：更新失败，请稍后重试`)
