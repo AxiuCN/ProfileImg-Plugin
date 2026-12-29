@@ -52,6 +52,8 @@ pnpm test -- --filter=alias   # 只跑文件名含 alias 的
 | `guoba-schema` | 锅巴 schema、无退役字段、模板变量一致、写入保注释 | 无 |
 | `smoke-imports` | 全模块可加载、每个 app 恰好一个 class、关键跨模块契约（argv / 锁 / 取号 / 版权行） | 无 |
 
+`gallery-update` 还覆盖屏蔽图库首次合并冲突和重复更新，检查手动处理提示及合并现场。
+
 ## e2e（公共 CI，不在 `pnpm test` 内）
 
 `test/e2e/*.e2e.mjs` 由 `AxiuCN/Yunzai-Plugin-CI` 的 reusable workflow 在**真实框架 + 真实 OneBot v11** 下执行，Linux、Windows × Node 24/26，macOS 可选。

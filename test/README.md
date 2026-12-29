@@ -51,6 +51,8 @@ node test/xxx.test.mjs           # 单跑（任意 cwd）
 | `guoba-schema.test.mjs` | 锅巴 schema 可加载、thirdParty 不含退役字段、defSet 模板变量与 defaultValues 一致、配置写入保留模板注释且可往返解析、注释刷新幂等与自定义键跳过 | 无 |
 | `smoke-imports.test.mjs` | 全部 apps / model / modules / components 可加载、导出非空、`getDefaultDir()` 路径语义、仓库级 `cron`/`autoRestart` 退役字段已清除、`buildSyncReport`/`restartHint` 文案统一且不含具体方式、命令模块复用统一文案来源、Git 调用一律 argv（无 `exec/execSync` 拼串）、第三方三类操作共用 `thirdPartyLockId`、更新失败必判 `result.ok` 且不记版本、主图库下载走分支探测、上传取号与写盘之间无 await、四个文件操作命令都取源级锁、预览改用本插件内渲染（不再改写消息、不依赖 fork 私有能力、只用相对路径 import miao）、版权行按 bot 根包名识别框架名且名称与版本号之间留空格 | 无 |
 
+`gallery-update.test.mjs` 在屏蔽图库和本地远端分别修改同一张图片，触发合并冲突后断开远端再运行。两次都核对主人通知和手动更新回复、路径隐藏、后续图库检查，以及本地提交、合并状态和图片内容。
+
 ## e2e（公共 CI）
 
 `test/e2e/*.e2e.mjs` 由 `AxiuCN/Yunzai-Plugin-CI` 的 reusable workflow 在**真实框架 + 真实 OneBot v11** 下执行；**`pnpm test` 不包含它们**（`test/run.mjs` 只扫 `test/` 根下的 `*.test.mjs`）。

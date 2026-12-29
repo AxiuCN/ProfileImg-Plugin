@@ -221,6 +221,41 @@ try {
   }
   check('自动检查失败不能误报已是最新', !notice.includes('已是最新'))
   check('通知、群回复与日志不回显 Git 原文或路径', !/gallery-update-|fatal:|Command failed/i.test([notice, ...replies, ...logs.flat()].join('\n')))
+
+  // 双方分别提交同一张二进制图片，让自动拉取在真实的合并中产生冲突。
+  fs.renameSync(remoteUrl, origin)
+  const blockedGit = (...args) => execFileSync('git', ['-C', BLOCKED_REPO_DIR, ...args], { encoding: 'utf8' }).trim()
+  blockedGit('config', 'pull.rebase', 'false')
+  blockedGit('config', 'pull.ff', 'true')
+  blockedGit('config', 'user.name', 'CI')
+  blockedGit('config', 'user.email', 'ci@example.org')
+  const image = path.join(BLOCKED_REPO_DIR, 'normal-character', '胡桃', '1.png')
+  const localImage = Buffer.from([0, 42])
+  fs.writeFileSync(image, localImage)
+  blockedGit('-c', 'commit.gpgsign=false', 'commit', '-qam', 'local image')
+  const local = getLocalSha(BLOCKED_REPO_DIR)
+  fs.writeFileSync(path.join(role, '1.png'), Buffer.from([0, 99]))
+  execFileSync('git', ['-C', origin, 'add', '.'])
+  commit('remote image')
+  const remote = getLocalSha(origin)
+
+  logs.length = 0
+  const conflict = msg => /屏蔽图库.*冲突.*手动/.test(msg) && !/稍后重试|已是最新|更新成功/.test(msg)
+  for (const attempt of ['首次', '再次']) {
+    replies.length = 0
+    await app._autoUpdateAll()
+    const summary = notices.pop() || ''
+    check(attempt + '自动更新提示手动处理屏蔽图库冲突', conflict(summary.split('\n').find(line => line.startsWith('屏蔽图库：'))))
+    check(attempt + '自动更新仍检查第三方图库', summary.includes('第三方「外部」'))
+    await app.updateBlocked(group)
+    check(attempt + '手动更新也提示冲突', conflict(replies.at(-1)))
+    check(attempt + '更新保留合并现场和本地图片', getLocalSha(BLOCKED_REPO_DIR) === local &&
+      blockedGit('rev-parse', '--short', 'MERGE_HEAD') === remote &&
+      blockedGit('ls-files', '--unmerged').includes('1.png') && fs.readFileSync(image).equals(localImage))
+    check(attempt + '冲突通知、回复和日志不回显路径', !/gallery-update-|1\.png|fake-token|fatal:|Command failed/i.test(
+      [summary, ...replies, ...logs.flat()].join('\n')))
+    if (attempt === '首次') fs.renameSync(origin, remoteUrl)
+  }
 } finally {
   delete globalThis.Bot
   process.chdir(appRoot)
