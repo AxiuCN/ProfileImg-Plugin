@@ -9,6 +9,14 @@ import { getThirdPartyRepos, thirdPartyLockId } from '../model/galleryConfig.js'
 import { syncProfileImgSrc } from '../model/profileSrc.js'
 import { guardLayout } from '../model/layoutGuard.js'
 
+const BLOCKED_CONFLICT = '屏蔽图库：存在未解决的 Git 冲突，请在本地手动处理后再更新'
+
+// 只看索引中的未合并条目，避免依赖 Git 的报错语言或回显冲突路径。
+async function hasBlockedConflict () {
+  const result = await gitExecAsync(BLOCKED_REPO_DIR, ['ls-files', '--unmerged'], 10000)
+  return result.ok && !!result.stdout
+}
+
 // Git 的原始输出可能包含带凭据的地址、命令和本地路径，日志只使用固定类别。
 function logPullFailure (label, message = '') {
   let reason = 'Git 执行失败'
@@ -129,8 +137,11 @@ export class Update extends plugin {
         if (lock.ok) {
           try {
             const blockedBranch = getRepoBranch(BLOCKED_REPO_DIR)
-            const remoteSha = await getRemoteShaAsync(BLOCKED_REPO_DIR, blockedBranch)
-            if (!remoteSha) {
+            const conflicted = await hasBlockedConflict()
+            const remoteSha = conflicted ? null : await getRemoteShaAsync(BLOCKED_REPO_DIR, blockedBranch)
+            if (conflicted) {
+              lines.push(BLOCKED_CONFLICT)
+            } else if (!remoteSha) {
               lines.push('屏蔽图库：检查远程版本失败，请稍后重试')
             } else {
               const localSha = getLocalSha(BLOCKED_REPO_DIR)
@@ -140,7 +151,7 @@ export class Update extends plugin {
                 if (r.ok) {
                   lines.push(`屏蔽图库：更新成功（${localSha} -> ${remoteSha}）`)
                 } else {
-                  lines.push(`屏蔽图库：更新失败，请稍后重试`)
+                  lines.push(await hasBlockedConflict() ? BLOCKED_CONFLICT : '屏蔽图库：更新失败，请稍后重试')
                 }
               }
             }
@@ -370,6 +381,7 @@ export class Update extends plugin {
     if (!lock.ok) return e.reply(`[面板图图库管理器] ${lock.msg}`)
 
     try {
+      if (await hasBlockedConflict()) return e.reply('[面板图图库管理器] ' + BLOCKED_CONFLICT)
       e.reply('[面板图图库管理器] 开始更新屏蔽图库...')
       const result = await fastForwardPullAsync(BLOCKED_REPO_DIR, getRepoBranch(BLOCKED_REPO_DIR))
       if (!result.ok) {
